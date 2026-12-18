@@ -1,4 +1,4 @@
-https://farz5432.github.io/visualisasi-3D-integral-lipat-3/
+
 
 # Simulasi 3D Interaktif: Integral Lipat Tiga (Triple Integral)
 
@@ -6,7 +6,8 @@ Aplikasi web edukasi berbasis **Three.js** untuk membantu mahasiswa S1 Matematik
 
 🔗 **Live Demo:** [https://farz5432.github.io/visualisasi-3D-integral-lipat-3/]
 
-![Tangkapan Layar Simulasi](docs/screenshot-utama.png)
+<img width="1344" height="756" alt="Gemini_Generated_Image_0b7cd47bcdabfbbc" src="https://github.com/user-attachments/assets/6c293bdb-7d7d-44ab-b4df-422dc00d55f5" />
+
 <!-- Opsional: ganti dengan GIF pendek saat memutar kamera atau animasi ray sweep -->
 
 ---
