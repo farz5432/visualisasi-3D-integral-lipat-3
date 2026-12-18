@@ -1,0 +1,2706 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Visualisasi & Penentuan Batas Integrasi - Integral Lipat Tiga</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    /* =====================================================================
+       CSS CUSTOM PROPERTIES & THEMES (PURE MODERN CSS)
+       ===================================================================== */
+    :root, html[data-theme="light"] {
+      --bg-app: #eef2f7;
+      --bg-canvas: #f4f7fb;
+      --bg-panel: #ffffff;
+      --bg-surface: #f8fafc;
+      --bg-surface-2: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: rgba(37, 99, 235, 0.1);
+      --danger: #dc2626;
+      --success: #059669;
+      --warn: #d97706;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.1);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-math: 'STIX Two Text', 'Cambria Math', 'Times New Roman', Georgia, serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg-app: #090e1a;
+      --bg-canvas: #0c1220;
+      --bg-panel: #111827;
+      --bg-surface: #1a2335;
+      --bg-surface-2: #243047;
+      --text-main: #f1f5f9;
+      --text-muted: #cbd5e1;
+      --text-soft: #94a3b8;
+      --border: #263248;
+      --border-strong: #374763;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --primary-soft: rgba(59, 130, 246, 0.18);
+      --danger: #f87171;
+      --success: #34d399;
+      --warn: #fbbf24;
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, select, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* Scrollbar */
+    .scroll-y { overflow-y: auto; }
+    .scroll-y::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scroll-y::-webkit-scrollbar-track { background: transparent; }
+    .scroll-y::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+
+    /* =====================================================================
+       LAYOUT SHELL
+       ===================================================================== */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+    }
+
+    .app-header {
+      height: 54px;
+      flex-shrink: 0;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      gap: 10px;
+      z-index: 40;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-math);
+      font-size: 20px;
+      font-weight: 700;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+    }
+    .brand-text { min-width: 0; }
+    .brand-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin: 0;
+      line-height: 1.2;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-soft);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .pill-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      min-height: 36px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--bg-surface-2); border-color: var(--border-strong); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .btn-sm { padding: 5px 9px; min-height: 30px; font-size: 11.5px; }
+    .btn-icon { width: 36px; padding: 0; }
+    .btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* Main workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .canvas-stage {
+      flex: 1;
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      background: var(--bg-canvas);
+      overflow: hidden;
+    }
+    #three-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Canvas overlays */
+    .overlay-top-left {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      max-width: 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .overlay-card {
+      pointer-events: auto;
+      background: color-mix(in srgb, var(--bg-panel) 88%, transparent);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 12px;
+      box-shadow: var(--shadow-sm);
+      font-size: 11.5px;
+    }
+    .overlay-bottom-left {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-width: calc(100% - 24px);
+    }
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 99px;
+      background: color-mix(in srgb, var(--bg-panel) 88%, transparent);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .swatch-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .overlay-top-right {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: flex-end;
+    }
+    .readout-pill {
+      background: color-mix(in srgb, var(--bg-panel) 90%, transparent);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 11px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      box-shadow: var(--shadow-sm);
+      line-height: 1.45;
+    }
+
+    /* Side panel (Desktop >= 960px) */
+    .side-panel {
+      width: 390px;
+      flex-shrink: 0;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      z-index: 30;
+      transition: transform 0.25s ease, width 0.25s ease, opacity 0.2s ease;
+    }
+    .side-panel.collapsed {
+      width: 0;
+      overflow: hidden;
+      border-left: none;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .sheet-handle {
+      display: none;
+      width: 100%;
+      padding: 8px 0 6px;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .sheet-handle-bar {
+      width: 44px;
+      height: 5px;
+      border-radius: 99px;
+      background: var(--border-strong);
+    }
+
+    /* 4-Tab Bar */
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 2px;
+      padding: 6px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-soft);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 8px 4px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      line-height: 1.15;
+    }
+    .tab-btn:hover { background: var(--bg-surface-2); color: var(--text-main); }
+    .tab-btn.active {
+      background: var(--bg-panel);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tab-body {
+      flex: 1;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .tab-pane { display: none; flex-direction: column; gap: 12px; }
+    .tab-pane.active { display: flex; }
+
+    /* Cards & form controls */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .card-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0;
+    }
+    .field-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .select-input, .text-input {
+      width: 100%;
+      padding: 8px 10px;
+      min-height: 38px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-panel);
+      color: var(--text-main);
+      font-size: 12.5px;
+      outline: none;
+    }
+    .text-input.mono { font-family: var(--font-mono); font-size: 12px; }
+    .select-input:focus, .text-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      height: 22px;
+    }
+    input[type="color"] {
+      width: 32px;
+      height: 28px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 1px;
+      background: var(--bg-panel);
+      cursor: pointer;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+    /* Segmented control */
+    .segmented {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 7px 6px;
+      min-height: 34px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .seg-btn.active {
+      background: var(--bg-panel);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Toggle row */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-main);
+      cursor: pointer;
+      min-height: 28px;
+    }
+    .toggle-row input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* Stage Stepper */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
+    }
+    .step-pill {
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--text-soft);
+      border-radius: 8px;
+      padding: 6px 2px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+      min-height: 32px;
+    }
+    .step-pill:hover { border-color: var(--primary); color: var(--primary); }
+    .step-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* Mathematical Notation HTML+CSS */
+    .math-font { font-family: var(--font-math); }
+    .math-display {
+      font-family: var(--font-math);
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      font-size: 17px;
+      line-height: 1.3;
+    }
+    .int-block {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+      padding: 3px 5px;
+      border-radius: 8px;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .int-block.interactive { cursor: pointer; }
+    .int-block.interactive:hover, .int-block.hl {
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 2px currentColor;
+      transform: scale(1.05);
+    }
+    .int-hi, .int-lo {
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .int-sym {
+      font-size: 32px;
+      line-height: 0.88;
+      font-weight: 400;
+    }
+    .sqrt-box {
+      display: inline-flex;
+      align-items: stretch;
+    }
+    .sqrt-rad { font-size: 1.05em; line-height: 1; margin-right: 1px; }
+    .sqrt-val { border-top: 1.2px solid currentColor; padding-top: 1px; }
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      font-size: 0.85em;
+      margin: 0 2px;
+    }
+    .frac-top { border-bottom: 1.2px solid currentColor; padding: 0 3px; }
+    .frac-bot { padding: 0 3px; }
+
+    /* Swatches */
+    .swatch-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .mini-swatch {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      border: 1px solid rgba(128,128,128,0.4);
+      cursor: pointer;
+    }
+
+    /* Metrics Grid */
+    .metric-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .metric-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 9px;
+    }
+    .metric-label { font-size: 10.5px; color: var(--text-soft); }
+    .metric-val { font-size: 13px; font-weight: 700; font-family: var(--font-mono); margin-top: 2px; }
+
+    .alert-box {
+      font-size: 11.5px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      line-height: 1.45;
+    }
+    .alert-warn {
+      border-color: rgba(217, 119, 6, 0.45);
+      background: rgba(217, 119, 6, 0.1);
+    }
+    .alert-err {
+      border-color: rgba(220, 38, 38, 0.5);
+      background: rgba(220, 38, 38, 0.12);
+      color: var(--danger);
+    }
+    .alert-ok {
+      border-color: rgba(5, 150, 105, 0.4);
+      background: rgba(5, 150, 105, 0.1);
+    }
+
+    details.accordion {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-surface);
+      overflow: hidden;
+    }
+    details.accordion summary {
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    details.accordion summary::-webkit-details-marker { display: none; }
+    details.accordion .acc-body { padding: 0 12px 12px; }
+
+    #conv-canvas {
+      width: 100%;
+      height: 185px;
+      display: block;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+    }
+
+    .cdn-error {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-app);
+      z-index: 999;
+      padding: 20px;
+      text-align: center;
+    }
+
+    /* =====================================================================
+       RESPONSIVE: TABLET PORTRAIT & MOBILE (< 960px) -> BOTTOM SHEET
+       ===================================================================== */
+    @media (max-width: 959px) {
+      .brand-sub { display: none; }
+      .brand-title { font-size: 12.5px; }
+      .pill-badge { display: none; }
+      .workspace { display: block; }
+      .canvas-stage { position: absolute; inset: 0; }
+      .overlay-bottom-left { bottom: auto; top: 82px; left: 12px; }
+      .legend-chip { font-size: 10px; padding: 3px 7px; }
+
+      .side-panel {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        height: 54dvh;
+        max-height: 82dvh;
+        border-left: none;
+        border-top: 1px solid var(--border-strong);
+        border-radius: 18px 18px 0 0;
+        box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.22);
+        transform: translateY(0);
+      }
+      .side-panel.collapsed {
+        width: 100%;
+        opacity: 1;
+        pointer-events: auto;
+        transform: translateY(calc(100% - 42px));
+      }
+      .sheet-handle { display: flex; }
+      .btn { min-height: 40px; }
+      .tab-btn { min-height: 40px; font-size: 10.5px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="cdn-fallback" class="cdn-error">
+    <div class="card" style="max-width:440px;padding:24px;">
+      <h2 style="margin:0;color:var(--danger);">Gagal Memuat Three.js (CDN)</h2>
+      <p style="font-size:13px;color:var(--text-muted);line-height:1.5;">
+        Pastikan perangkat terhubung ke internet agar modul <code>three@0.170.0</code> dan <code>OrbitControls</code> dari jsDelivr dapat dimuat, lalu muat ulang halaman.
+      </p>
+      <button class="btn btn-primary" onclick="location.reload()">Muat Ulang Halaman</button>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- HEADER -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">∭</div>
+        <div class="brand-text">
+          <h1 class="brand-title">Visualisasi &amp; Penentuan Batas Integrasi</h1>
+          <div class="brand-sub">Integral Lipat Tiga • Gaya GeoGebra 3D (z-up)</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="header-coord-badge" class="pill-badge">Kartesius (dz dy dx)</span>
+        <button id="btn-theme" class="btn btn-icon" title="Ganti Tema Terang / Gelap" aria-label="Ganti Tema">🌙</button>
+        <button id="btn-reset-cam" class="btn btn-sm" title="Reset Sudut Pandang Kamera">⟲ Reset</button>
+        <button id="btn-toggle-panel" class="btn btn-sm btn-primary" title="Buka / Tutup Panel Kontrol">Panel ⇄</button>
+      </div>
+    </header>
+
+    <!-- WORKSPACE -->
+    <main class="workspace">
+      <!-- 3D CANVAS -->
+      <section class="canvas-stage">
+        <canvas id="three-canvas"></canvas>
+
+        <!-- Top-Left: Stage Indicator -->
+        <div class="overlay-top-left">
+          <div class="overlay-card" id="canvas-stage-pill">
+            <div style="font-weight:700;color:var(--primary);" id="pill-stage-title">Tahap 1/6 • Pengenalan</div>
+            <div style="color:var(--text-muted);margin-top:2px;" id="pill-solid-name">Tetrahedron (Contoh Utama)</div>
+          </div>
+        </div>
+
+        <!-- Top-Right: Live Ray/Sweep Readout -->
+        <div class="overlay-top-right">
+          <div id="ray-readout" class="readout-pill" style="display:none;"></div>
+        </div>
+
+        <!-- Bottom-Left: Color Legend Chips -->
+        <div class="overlay-bottom-left" id="legend-bar">
+          <span class="legend-chip"><span class="swatch-dot" id="lg-bot"></span>Alas</span>
+          <span class="legend-chip"><span class="swatch-dot" id="lg-top"></span>Atap</span>
+          <span class="legend-chip"><span class="swatch-dot" id="lg-proj"></span>Proyeksi</span>
+          <span class="legend-chip"><span class="swatch-dot" id="lg-sweep"></span>Kolom/Partisi</span>
+        </div>
+      </section>
+
+      <!-- CONTROL PANEL (Side Panel on Desktop, Bottom Sheet on Mobile) -->
+      <aside id="side-panel" class="side-panel">
+        <div class="sheet-handle" id="sheet-handle" title="Ketuk untuk buka/lipat panel">
+          <div class="sheet-handle-bar"></div>
+        </div>
+
+        <!-- 4 TABS -->
+        <nav class="tab-bar" role="tablist">
+          <button class="tab-btn active" data-tab="tab-daerah">1. Daerah<br>&amp; Tahap</button>
+          <button class="tab-btn" data-tab="tab-urutan">2. Urutan<br>&amp; Kolom</button>
+          <button class="tab-btn" data-tab="tab-partisi">3. Partisi<br>&amp; Koordinat</button>
+          <button class="tab-btn" data-tab="tab-tampilan">4. Tampilan<br>&amp; Warna</button>
+        </nav>
+
+        <div class="tab-body scroll-y">
+          <!-- TAB 1: DAERAH & TAHAP -->
+          <div id="tab-daerah" class="tab-pane active">
+            <div class="card">
+              <div class="card-title">Pilih Bangun Ruang</div>
+              <select id="solid-select" class="select-input">
+                <option value="tetrahedron">1. Tetrahedron (Contoh Utama)</option>
+                <option value="paraboloid">2. Paraboloid Terbalik</option>
+                <option value="cone">3. Kerucut</option>
+                <option value="hemisphere">4. Setengah Bola</option>
+                <option value="cylinder_plane">5. Silinder Terpotong Bidang Miring</option>
+                <option value="bowl">6. Mangkuk Paraboloid-Silinder</option>
+                <option value="two_paraboloids">7. Irisan Dua Paraboloid</option>
+                <option value="custom">✎ Mode Fungsi Kustom</option>
+              </select>
+            </div>
+
+            <!-- Custom Function Inputs -->
+            <div id="custom-panel" class="card" style="display:none;">
+              <div class="card-title">
+                <span>Input Fungsi Kustom</span>
+                <span style="font-size:10px;text-transform:none;">Aman (tanpa eval)</span>
+              </div>
+              <div class="grid-3">
+                <button class="btn btn-sm" data-tpl="saddle">Atap Pelana</button>
+                <button class="btn btn-sm" data-tpl="wave">Kubah Gelombang</button>
+                <button class="btn btn-sm" data-tpl="prism">Prisma Segitiga</button>
+              </div>
+              <div class="grid-2">
+                <label><div class="field-label">x_min</div><input id="c-xmin" class="text-input mono" value="0"></label>
+                <label><div class="field-label">x_max</div><input id="c-xmax" class="text-input mono" value="4"></label>
+                <label><div class="field-label">y_min(x)</div><input id="c-ymin" class="text-input mono" value="0"></label>
+                <label><div class="field-label">y_max(x)</div><input id="c-ymax" class="text-input mono" value="4 - x"></label>
+                <label><div class="field-label">z_min(x,y)</div><input id="c-zmin" class="text-input mono" value="0"></label>
+                <label><div class="field-label">z_max(x,y)</div><input id="c-zmax" class="text-input mono" value="4 - x - y"></label>
+              </div>
+              <button id="btn-apply-custom" class="btn btn-primary">Terapkan Grafik Kustom</button>
+              <div id="custom-err" class="alert-box alert-err" style="display:none;"></div>
+            </div>
+
+            <!-- 6-Stage Stepper -->
+            <div class="card">
+              <div class="card-title">
+                <span>6 Tahap Pembelajaran Geometri</span>
+                <span id="stage-counter-lbl">1 / 6</span>
+              </div>
+              <div class="stepper" id="stepper-pills"></div>
+              <div id="stage-detail" style="display:flex;flex-direction:column;gap:8px;font-size:12.5px;line-height:1.5;color:var(--text-muted);"></div>
+              <div class="row-between" style="margin-top:4px;">
+                <button id="btn-stage-prev" class="btn btn-sm">← Sebelumnya</button>
+                <button id="btn-stage-next" class="btn btn-sm btn-primary">Berikutnya →</button>
+              </div>
+            </div>
+
+            <!-- Integral Notation Card -->
+            <div class="card">
+              <div class="card-title">
+                <span>Notasi Integral Lipat Tiga</span>
+                <span id="order-badge-mini" style="color:var(--primary);font-family:var(--font-mono);">dz dy dx</span>
+              </div>
+              <div id="integral-display" class="math-display"></div>
+              <div id="integral-hl-note" class="alert-box" style="font-size:11.5px;color:var(--text-muted);">
+                Arahkan kursor atau klik salah satu simbol integral (<span style="color:#ef4444;font-weight:700;">luar</span>, <span style="color:#10b981;font-weight:700;">tengah</span>, <span style="color:#ea580c;font-weight:700;">dalam</span>) untuk menyorot pasangannya di kanvas 3D.
+              </div>
+              <div id="volume-ref-box" class="row-between" style="font-size:12px;padding:8px 10px;border-radius:8px;background:var(--bg-panel);border:1px solid var(--border);">
+                <span style="font-weight:600;color:var(--text-muted);">Volume Eksak:</span>
+                <span id="volume-ref-val" class="math-font" style="font-weight:700;font-size:14px;color:var(--success);">32/3 ≈ 10.6667</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: URUTAN & KOLOM -->
+          <div id="tab-urutan" class="tab-pane">
+            <div class="card">
+              <div class="card-title">Pilihan 6 Urutan Integrasi (Kartesius)</div>
+              <div style="font-size:11px;color:var(--text-soft);">Proyeksi bidang <b class="math-font">xy</b> (<span class="math-font">z = 0</span>):</div>
+              <div class="grid-2">
+                <button class="btn btn-sm order-btn active" data-order="dzdydx">dz dy dx</button>
+                <button class="btn btn-sm order-btn" data-order="dzdxdy">dz dx dy</button>
+              </div>
+              <div style="font-size:11px;color:var(--text-soft);">Proyeksi bidang <b class="math-font">xz</b> (<span class="math-font">y = 0</span>):</div>
+              <div class="grid-2">
+                <button class="btn btn-sm order-btn" data-order="dydxdz">dy dx dz</button>
+                <button class="btn btn-sm order-btn" data-order="dydzdx">dy dz dx</button>
+              </div>
+              <div style="font-size:11px;color:var(--text-soft);">Proyeksi bidang <b class="math-font">yz</b> (<span class="math-font">x = 0</span>):</div>
+              <div class="grid-2">
+                <button class="btn btn-sm order-btn" data-order="dxdydz">dx dy dz</button>
+                <button class="btn btn-sm order-btn" data-order="dxdzdy">dx dz dy</button>
+              </div>
+              <div id="order-note" class="alert-box alert-warn" style="display:none;"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Jarum / Kolom Penusuk (Ray Sweep)</div>
+              <label class="toggle-row">
+                <span>Aktifkan Kolom Penusuk</span>
+                <input id="chk-ray" type="checkbox">
+              </label>
+              <label class="toggle-row">
+                <span>Tampilkan Pita Irisan Variabel Luar</span>
+                <input id="chk-slice-plane" type="checkbox">
+              </label>
+              <div>
+                <div class="field-label">
+                  <span id="lbl-outer-var">Variabel Luar (x)</span>
+                  <span id="val-outer-var" style="font-family:var(--font-mono);">40%</span>
+                </div>
+                <input id="sl-outer" type="range" min="0" max="100" value="40">
+              </div>
+              <div>
+                <div class="field-label">
+                  <span id="lbl-mid-var">Variabel Tengah (y)</span>
+                  <span id="val-mid-var" style="font-family:var(--font-mono);">35%</span>
+                </div>
+                <input id="sl-mid" type="range" min="0" max="100" value="35">
+              </div>
+              <div class="row">
+                <button id="btn-sweep-play" class="btn btn-primary" style="flex:1;">▶ Putar Animasi Sweep</button>
+                <button id="btn-cam-proj" class="btn">Lihat Proyeksi</button>
+              </div>
+              <div id="ray-detail-box" class="alert-box" style="font-family:var(--font-mono);font-size:11px;">
+                Aktifkan kolom penusuk untuk melihat segmen masuk → keluar sepanjang sumbu terdalam.
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: PARTISI & KOORDINAT -->
+          <div id="tab-partisi" class="tab-pane">
+            <div class="card">
+              <div class="card-title">Sistem Koordinat (Versi Ringan)</div>
+              <div class="segmented">
+                <button class="seg-btn active" data-coord="cartesian">Kartesius</button>
+                <button class="seg-btn" data-coord="cylindrical">Tabung</button>
+                <button class="seg-btn" data-coord="spherical">Bola</button>
+              </div>
+            </div>
+
+            <!-- KARTESIUS: High-Res Riemann -->
+            <div id="coord-cartesian-box" class="card" style="gap:10px;">
+              <div class="card-title">
+                <span>Partisi Riemann 3D (InstancedMesh)</span>
+                <span id="riemann-n-badge" style="color:var(--primary);font-family:var(--font-mono);">N = 12</span>
+              </div>
+              <label class="toggle-row">
+                <span>Tampilkan Partisi Kubus ΔV</span>
+                <input id="chk-riemann" type="checkbox">
+              </label>
+              <div>
+                <div class="field-label"><span>Resolusi Partisi N (4 – 50)</span><span id="lbl-rn-cells">1.728 sel</span></div>
+                <input id="sl-riemann-n" type="range" min="4" max="50" step="1" value="12">
+                <div class="grid-3" style="margin-top:4px;">
+                  <button class="btn btn-sm r-preset" data-n="8">N=8</button>
+                  <button class="btn btn-sm r-preset" data-n="20">N=20</button>
+                  <button class="btn btn-sm r-preset" data-n="50">N=50</button>
+                </div>
+              </div>
+              <div>
+                <div class="field-label" style="margin-bottom:4px;">Titik Sampel Jumlah Riemann</div>
+                <div class="segmented">
+                  <button class="seg-btn sample-btn" data-sample="lower">Lower</button>
+                  <button class="seg-btn sample-btn active" data-sample="mid">Midpoint</button>
+                  <button class="seg-btn sample-btn" data-sample="upper">Upper</button>
+                </div>
+              </div>
+              <div>
+                <div class="field-label" style="margin-bottom:4px;">Mode Tampilan</div>
+                <div class="segmented">
+                  <button class="seg-btn rmode-btn active" data-rmode="surface">Kulit Luar</button>
+                  <button class="seg-btn rmode-btn" data-rmode="cutaway">Potongan Dalam</button>
+                </div>
+              </div>
+              <div id="cutaway-controls" style="display:none;flex-direction:column;gap:6px;">
+                <div class="segmented">
+                  <button class="seg-btn caxis-btn active" data-caxis="x">Potong X</button>
+                  <button class="seg-btn caxis-btn" data-caxis="y">Potong Y</button>
+                  <button class="seg-btn caxis-btn" data-caxis="z">Potong Z</button>
+                </div>
+                <div class="field-label"><span>Posisi Potong</span><span id="lbl-cut-pos">55%</span></div>
+                <input id="sl-cut-pos" type="range" min="10" max="100" value="55">
+              </div>
+
+              <div class="metric-grid" id="riemann-metrics">
+                <div class="metric-box"><div class="metric-label">ΔV (Δx·Δy·Δz)</div><div class="metric-val" id="m-dv">-</div></div>
+                <div class="metric-box"><div class="metric-label">Sel Aktif / Total</div><div class="metric-val" id="m-cells">-</div></div>
+                <div class="metric-box"><div class="metric-label">Volume Aproksimasi</div><div class="metric-val" id="m-vol" style="color:var(--primary);">-</div></div>
+                <div class="metric-box"><div class="metric-label">Galat Relatif</div><div class="metric-val" id="m-err" style="color:var(--warn);">-</div></div>
+              </div>
+              <div id="m-rendered-note" style="font-size:10.5px;color:var(--text-soft);"></div>
+
+              <details class="accordion" id="acc-conv">
+                <summary><span>📈 Grafik Konvergensi Galat (N = 4..28)</span><span>▾</span></summary>
+                <div class="acc-body">
+                  <canvas id="conv-canvas" width="330" height="185"></canvas>
+                  <div style="font-size:10.5px;color:var(--text-soft);margin-top:6px;">
+                    Biru: Midpoint • Hijau: Lower Sum • Oranye: Upper Sum • Putus-putus: Volume Eksak/Ref.
+                  </div>
+                </div>
+              </details>
+            </div>
+
+            <!-- TABUNG: Lightweight dV = r dr dθ dz -->
+            <div id="coord-cylindrical-box" class="card" style="display:none;gap:9px;">
+              <div class="card-title">Elemen Volume Tabung (r dr dθ dz)</div>
+              <div class="alert-box" style="font-size:11.5px;">
+                Faktor Jacobian <b class="math-font">r</b> membuat lebar busur <b class="math-font">r·dθ</b> membesar menjauhi sumbu <i>z</i>.
+              </div>
+              <label class="toggle-row">
+                <span>Bandingkan Balok Kartesius (Wireframe)</span>
+                <input id="chk-cyl-cmp" type="checkbox" checked>
+              </label>
+              <label class="toggle-row">
+                <span>Partisi Baji Ringan (maks. N = 12)</span>
+                <input id="chk-cyl-part" type="checkbox">
+              </label>
+              <div id="cyl-part-slider-wrap" style="display:none;">
+                <div class="field-label"><span>N Partisi Baji (3–12)</span><span id="lbl-cyl-n">6</span></div>
+                <input id="sl-cyl-n" type="range" min="3" max="12" value="6">
+              </div>
+              <div class="grid-2">
+                <label><div class="field-label">r <span id="lbl-cr">1.8</span></div><input id="sl-cr" type="range" min="0.4" max="3.2" step="0.1" value="1.8"></label>
+                <label><div class="field-label">θ <span id="lbl-ct">45°</span></div><input id="sl-ct" type="range" min="0" max="340" step="5" value="45"></label>
+                <label><div class="field-label">z <span id="lbl-cz">1.0</span></div><input id="sl-cz" type="range" min="0" max="3" step="0.1" value="1.0"></label>
+                <label><div class="field-label">Δr <span id="lbl-cdr">0.7</span></div><input id="sl-cdr" type="range" min="0.2" max="1.2" step="0.1" value="0.7"></label>
+                <label><div class="field-label">Δθ <span id="lbl-cdt">35°</span></div><input id="sl-cdt" type="range" min="10" max="80" step="5" value="35"></label>
+                <label><div class="field-label">Δz <span id="lbl-cdz">0.9</span></div><input id="sl-cdz" type="range" min="0.3" max="1.8" step="0.1" value="0.9"></label>
+              </div>
+              <div id="cyl-formula-card" class="math-display" style="font-size:15px;"></div>
+              <div id="cyl-note" class="alert-box alert-warn" style="font-size:11px;"></div>
+            </div>
+
+            <!-- BOLA: Lightweight dV = ρ² sinφ dρ dφ dθ -->
+            <div id="coord-spherical-box" class="card" style="display:none;gap:9px;">
+              <div class="card-title">Elemen Volume Bola (ρ² sinφ dρ dφ dθ)</div>
+              <div class="alert-box" style="font-size:11px;">
+                <b>Konvensi Kalkulus:</b> <b class="math-font">ρ</b> = jarak dari asal, <b class="math-font">φ ∈ [0, π]</b> = sudut dari sumbu +z, <b class="math-font">θ ∈ [0, 2π]</b> = azimut dari +x.
+              </div>
+              <label class="toggle-row">
+                <span>Bandingkan Balok Kartesius (Wireframe)</span>
+                <input id="chk-sph-cmp" type="checkbox" checked>
+              </label>
+              <label class="toggle-row">
+                <span>Partisi Baji Bola Ringan (maks. N = 10)</span>
+                <input id="chk-sph-part" type="checkbox">
+              </label>
+              <div id="sph-part-slider-wrap" style="display:none;">
+                <div class="field-label"><span>N Partisi Bola (3–10)</span><span id="lbl-sph-n">5</span></div>
+                <input id="sl-sph-n" type="range" min="3" max="10" value="5">
+              </div>
+              <div class="grid-2">
+                <label><div class="field-label">ρ <span id="lbl-sp-r">2.0</span></div><input id="sl-sp-r" type="range" min="0.6" max="3.2" step="0.1" value="2.0"></label>
+                <label><div class="field-label">φ <span id="lbl-sp-p">50°</span></div><input id="sl-sp-p" type="range" min="10" max="160" step="5" value="50"></label>
+                <label><div class="field-label">θ <span id="lbl-sp-t">45°</span></div><input id="sl-sp-t" type="range" min="0" max="340" step="5" value="45"></label>
+                <label><div class="field-label">Δρ <span id="lbl-sp-dr">0.7</span></div><input id="sl-sp-dr" type="range" min="0.2" max="1.2" step="0.1" value="0.7"></label>
+                <label><div class="field-label">Δφ <span id="lbl-sp-dp">25°</span></div><input id="sl-sp-dp" type="range" min="10" max="50" step="5" value="25"></label>
+                <label><div class="field-label">Δθ <span id="lbl-sp-dt">35°</span></div><input id="sl-sp-dt" type="range" min="10" max="70" step="5" value="35"></label>
+              </div>
+              <div id="sph-formula-card" class="math-display" style="font-size:14.5px;"></div>
+              <div id="sph-note" class="alert-box alert-warn" style="font-size:11px;"></div>
+            </div>
+          </div>
+
+          <!-- TAB 4: TAMPILAN & WARNA -->
+          <div id="tab-tampilan" class="tab-pane">
+            <div class="card">
+              <div class="card-title">Tema Aplikasi</div>
+              <div class="segmented">
+                <button class="seg-btn theme-btn active" data-theme="light">☀ Terang</button>
+                <button class="seg-btn theme-btn" data-theme="dark">🌙 Gelap</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">
+                <span>Warna Arsiran &amp; Elemen 3D</span>
+                <button id="btn-reset-colors" class="btn btn-sm">Reset Warna</button>
+              </div>
+              <div id="color-controls" style="display:flex;flex-direction:column;gap:9px;"></div>
+              <div style="margin-top:4px;">
+                <div class="field-label"><span>Transparansi Isi &amp; Permukaan</span><span id="lbl-opacity">48%</span></div>
+                <input id="sl-opacity" type="range" min="0.1" max="0.92" step="0.02" value="0.48">
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Alat Bantu Visual</div>
+              <label class="toggle-row"><span>Grid Bidang Koordinat</span><input id="chk-grid" type="checkbox" checked></label>
+              <label class="toggle-row"><span>Sumbu &amp; Label 3D (x, y, z)</span><input id="chk-axes" type="checkbox" checked></label>
+              <label class="toggle-row"><span>Garis Putus Proyeksi</span><input id="chk-proj-lines" type="checkbox" checked></label>
+              <label class="toggle-row"><span>Isi Bangun Ruang (Solid)</span><input id="chk-solid" type="checkbox" checked></label>
+              <label class="toggle-row"><span>Wireframe Batas Permukaan</span><input id="chk-wire" type="checkbox" checked></label>
+              <label class="toggle-row"><span>Rotasi Perspektif Otomatis</span><input id="chk-autorotate" type="checkbox"></label>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // Show fallback if something catastrophic happens during boot
+    window.addEventListener('error', (e) => {
+      if (String(e.message || '').includes('three')) {
+        document.getElementById('cdn-fallback').style.display = 'flex';
+      }
+    });
+
+    // =========================================================================
+    // 1. SAFE RECURSIVE DESCENT MATH PARSER (NO eval / NO new Function)
+    // =========================================================================
+    const CONSTANTS = { pi: Math.PI, e: Math.E };
+    const FUNCTIONS = {
+      sqrt: Math.sqrt, abs: Math.abs, sin: Math.sin, cos: Math.cos,
+      tan: Math.tan, exp: Math.exp, ln: Math.log,
+      log: Math.log10 || (v => Math.log(v) / Math.LN10),
+      min: Math.min, max: Math.max
+    };
+
+    function tokenize(raw) {
+      const s = String(raw || '').trim().toLowerCase()
+        .replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/π/g, 'pi').replace(/√/g, 'sqrt');
+      if (!s) throw new Error('Ekspresi tidak boleh kosong.');
+      const tokens = [];
+      let i = 0;
+      while (i < s.length) {
+        const ch = s[i];
+        if (/\s/.test(ch)) { i++; continue; }
+        if (/[0-9.]/.test(ch)) {
+          let num = '';
+          while (i < s.length && /[0-9.]/.test(s[i])) num += s[i++];
+          if (isNaN(Number(num))) throw new Error(`Angka tidak valid: ${num}`);
+          tokens.push({ t: 'num', v: Number(num) });
+          continue;
+        }
+        if (/[a-z]/.test(ch)) {
+          let id = '';
+          while (i < s.length && /[a-z]/.test(s[i])) id += s[i++];
+          tokens.push({ t: 'id', v: id });
+          continue;
+        }
+        if ('+-*/^(),'.includes(ch)) {
+          tokens.push({ t: 'op', v: ch });
+          i++;
+          continue;
+        }
+        throw new Error(`Karakter tidak dikenali: "${ch}"`);
+      }
+      // Insert implicit multiplication: 2x, 2(, )x, )(, )2
+      const out = [];
+      for (let k = 0; k < tokens.length; k++) {
+        const cur = tokens[k];
+        if (k > 0) {
+          const prev = tokens[k - 1];
+          const prevVal = prev.t === 'num' || (prev.t === 'op' && prev.v === ')') ||
+            (prev.t === 'id' && !(prev.v in FUNCTIONS));
+          const curStart = cur.t === 'num' || cur.t === 'id' || (cur.t === 'op' && cur.v === '(');
+          if (prevVal && curStart) out.push({ t: 'op', v: '*' });
+        }
+        out.push(cur);
+      }
+      return out;
+    }
+
+    function compileSafeExpr(raw) {
+      const tokens = tokenize(raw);
+      let pos = 0;
+      const peek = () => tokens[pos];
+      const eat = () => tokens[pos++];
+
+      function parseExpr() {
+        let node = parseTerm();
+        while (peek() && peek().t === 'op' && (peek().v === '+' || peek().v === '-')) {
+          const op = eat().v;
+          const right = parseTerm();
+          const left = node;
+          node = op === '+' ? (env => left(env) + right(env)) : (env => left(env) - right(env));
+        }
+        return node;
+      }
+      function parseTerm() {
+        let node = parseUnary();
+        while (peek() && peek().t === 'op' && (peek().v === '*' || peek().v === '/')) {
+          const op = eat().v;
+          const right = parseUnary();
+          const left = node;
+          node = op === '*' ? (env => left(env) * right(env)) : (env => left(env) / right(env));
+        }
+        return node;
+      }
+      function parseUnary() {
+        if (peek() && peek().t === 'op' && peek().v === '+') { eat(); return parseUnary(); }
+        if (peek() && peek().t === 'op' && peek().v === '-') {
+          eat(); const inner = parseUnary();
+          return env => -inner(env);
+        }
+        return parsePow();
+      }
+      function parsePow() {
+        const base = parsePrimary();
+        if (peek() && peek().t === 'op' && peek().v === '^') {
+          eat(); const exp = parseUnary();
+          return env => Math.pow(base(env), exp(env));
+        }
+        return base;
+      }
+      function parsePrimary() {
+        const tok = peek();
+        if (!tok) throw new Error('Ekspresi tidak lengkap.');
+        if (tok.t === 'num') { eat(); const v = tok.v; return () => v; }
+        if (tok.t === 'id') {
+          eat();
+          if (tok.v in CONSTANTS) { const v = CONSTANTS[tok.v]; return () => v; }
+          if (tok.v === 'x' || tok.v === 'y') { const k = tok.v; return env => env[k] ?? 0; }
+          if (tok.v in FUNCTIONS) {
+            if (!peek() || peek().v !== '(') throw new Error(`Fungsi ${tok.v} harus diikuti "(".`);
+            eat();
+            const args = [parseExpr()];
+            while (peek() && peek().v === ',') { eat(); args.push(parseExpr()); }
+            if (!peek() || peek().v !== ')') throw new Error(`Kurung tutup ")" hilang pada ${tok.v}.`);
+            eat();
+            const fn = FUNCTIONS[tok.v];
+            return env => fn(...args.map(a => a(env)));
+          }
+          throw new Error(`Variabel/fungsi tidak dikenal: "${tok.v}".`);
+        }
+        if (tok.t === 'op' && tok.v === '(') {
+          eat();
+          const inner = parseExpr();
+          if (!peek() || peek().v !== ')') throw new Error('Kurung tutup ")" hilang.');
+          eat();
+          return inner;
+        }
+        throw new Error(`Token tidak terduga: "${tok.v}".`);
+      }
+
+      const ast = parseExpr();
+      if (pos < tokens.length) throw new Error(`Token berlebih di dekat "${tokens[pos].v}".`);
+      return (x = 0, y = 0) => {
+        const v = ast({ x, y });
+        return Number.isFinite(v) ? v : NaN;
+      };
+    }
+
+    // =========================================================================
+    // 2. HTML MATH HELPER
+    // =========================================================================
+    const sqrtH = inner => `<span class="sqrt-box"><span class="sqrt-rad">√</span><span class="sqrt-val">${inner}</span></span>`;
+    const fracH = (a, b) => `<span class="frac"><span class="frac-top">${a}</span><span class="frac-bot">${b}</span></span>`;
+    function renderIntegralTerms(terms, interactive = true) {
+      return terms.map((term, idx) => {
+        const [lo1, hi1, lo2, hi2, lo3, hi3, diff] = term;
+        const wrap = (lo, hi, col, key) =>
+          `<span class="int-block ${interactive ? 'interactive' : ''}" style="color:${col}" data-hl="${key}">
+            <span class="int-hi">${hi}</span>
+            <span class="int-sym">∫</span>
+            <span class="int-lo">${lo}</span>
+          </span>`;
+        return `${idx > 0 ? '<span style="font-weight:700;padding:0 4px;">+</span>' : ''}
+          ${wrap(lo1, hi1, '#ef4444', 'outer')}
+          ${wrap(lo2, hi2, '#10b981', 'mid')}
+          ${wrap(lo3, hi3, '#ea580c', 'inner')}
+          <span class="int-block ${interactive ? 'interactive' : ''}" data-hl="integrand" style="font-weight:700;padding:0 3px;">1</span>
+          <span style="font-size:14px;font-weight:600;">${diff}</span>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 3. STATE & PRESETS (7 CLASSIC SOLIDS)
+    // =========================================================================
+    const DEFAULT_COLORS = {
+      solid: '#3b82f6',
+      top: '#ea580c',
+      bottom: '#0891b2',
+      proj: '#7c3aed',
+      sweep: '#10b981'
+    };
+    const COLOR_SWATCHES = ['#3b82f6', '#ea580c', '#0891b2', '#7c3aed', '#10b981', '#e11d48', '#f59e0b', '#0f172a'];
+
+    const state = {
+      theme: 'light',
+      preset: 'tetrahedron',
+      stage: 1,
+      order: 'dzdydx',
+      coordMode: 'cartesian', // 'cartesian' | 'cylindrical' | 'spherical'
+      opacity: 0.48,
+      colors: { ...DEFAULT_COLORS },
+      showGrid: true,
+      showAxes: true,
+      showProjLines: true,
+      showSolid: true,
+      showWire: true,
+      autoRotate: false,
+      showRay: false,
+      showSlicePlane: false,
+      outerPct: 40,
+      midPct: 35,
+      sweepPlaying: false,
+      sweepDir: 1,
+      // Riemann
+      showRiemann: false,
+      riemannN: 12,
+      riemannSample: 'mid', // 'lower' | 'mid' | 'upper'
+      riemannMode: 'surface', // 'surface' | 'cutaway'
+      cutAxis: 'x',
+      cutPct: 55,
+      // Cylindrical
+      cylCmp: true, cylPart: false, cylN: 6,
+      cr: 1.8, ct: 45, cz: 1.0, cdr: 0.7, cdt: 35, cdz: 0.9,
+      // Spherical
+      sphCmp: true, sphPart: false, sphN: 5,
+      spr: 2.0, spp: 50, spt: 45, spdr: 0.7, spdp: 25, spdt: 35,
+      // Custom
+      customSpec: {
+        xmin: '0', xmax: '4', ymin: '0', ymax: '4 - x', zmin: '0', zmax: '4 - x - y'
+      }
+    };
+
+    const PRESETS = {
+      tetrahedron: {
+        name: 'Tetrahedron (Contoh Utama)',
+        eqText: 'x ≥ 0,  y ≥ 0,  0 ≤ z ≤ 4 − x − y',
+        exactVol: 32 / 3,
+        exactLabel: `${fracH('32','3')} ≈ 10,6667`,
+        bounds: { xMin: 0, xMax: 4, yMin: 0, yMax: 4, zMin: 0, zMax: 4 },
+        inside: (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x + y + z <= 4,
+        zRange: (x, y) => (x >= 0 && y >= 0 && x + y <= 4) ? [[0, 4 - x - y]] : [],
+        yRange: (x, z) => (x >= 0 && z >= 0 && x + z <= 4) ? [[0, 4 - x - z]] : [],
+        xRange: (y, z) => (y >= 0 && z >= 0 && y + z <= 4) ? [[0, 4 - y - z]] : [],
+        integrals: {
+          dzdydx: { terms: [['0','4','0','4−x','0','4−x−y','dz dy dx']], note: '' },
+          dzdxdy: { terms: [['0','4','0','4−y','0','4−x−y','dz dx dy']], note: '' },
+          dydxdz: { terms: [['0','4','0','4−z','0','4−x−z','dy dx dz']], note: '' },
+          dydzdx: { terms: [['0','4','0','4−x','0','4−x−z','dy dz dx']], note: '' },
+          dxdydz: { terms: [['0','4','0','4−z','0','4−y−z','dx dy dz']], note: '' },
+          dxdzdy: { terms: [['0','4','0','4−y','0','4−y−z','dx dz dy']], note: '' }
+        },
+        cylFormula: `${renderIntegralTerms([['0','π/2','0','4','0','4−r(cosθ+sinθ)','r dz dr dθ']], false)}`,
+        cylNote: 'Tetrahedron lebih sederhana pada koordinat Kartesius dibanding Tabung.',
+        sphFormula: `∫<sub>0</sub><sup>π/2</sup> ∫<sub>0</sub><sup>π/2</sup> ∫<sub>0</sub><sup>4/(sinφ(cosθ+sinθ)+cosφ)</sup> ρ²sinφ dρ dφ dθ`,
+        sphNote: 'Batas ρ bergantung pada fungsi trigonometri sehingga Kartesius jauh lebih efisien.'
+      },
+      paraboloid: {
+        name: 'Paraboloid Terbalik',
+        eqText: '0 ≤ z ≤ 4 − x² − y²',
+        exactVol: 8 * Math.PI,
+        exactLabel: '8π ≈ 25,1327',
+        bounds: { xMin: -2, xMax: 2, yMin: -2, yMax: 2, zMin: 0, zMax: 4 },
+        inside: (x, y, z) => z >= 0 && z <= 4 - x*x - y*y,
+        zRange: (x, y) => { const v = 4 - x*x - y*y; return v >= 0 ? [[0, v]] : []; },
+        yRange: (x, z) => { const v = 4 - x*x - z; return (z >= 0 && v >= 0) ? [[-Math.sqrt(v), Math.sqrt(v)]] : []; },
+        xRange: (y, z) => { const v = 4 - y*y - z; return (z >= 0 && v >= 0) ? [[-Math.sqrt(v), Math.sqrt(v)]] : []; },
+        integrals: {
+          dzdydx: { terms: [['−2','2',`−${sqrtH('4−x²')}`,sqrtH('4−x²'),'0','4−x²−y²','dz dy dx']], note: '' },
+          dzdxdy: { terms: [['−2','2',`−${sqrtH('4−y²')}`,sqrtH('4−y²'),'0','4−x²−y²','dz dx dy']], note: '' },
+          dydxdz: { terms: [['0','4',`−${sqrtH('4−z')}`,sqrtH('4−z'),`−${sqrtH('4−x²−z')}`,sqrtH('4−x²−z'),'dy dx dz']], note: '' },
+          dydzdx: { terms: [['−2','2','0','4−x²',`−${sqrtH('4−x²−z')}`,sqrtH('4−x²−z'),'dy dz dx']], note: '' },
+          dxdydz: { terms: [['0','4',`−${sqrtH('4−z')}`,sqrtH('4−z'),`−${sqrtH('4−y²−z')}`,sqrtH('4−y²−z'),'dx dy dz']], note: '' },
+          dxdzdy: { terms: [['−2','2','0','4−y²',`−${sqrtH('4−y²−z')}`,sqrtH('4−y²−z'),'dx dz dy']], note: '' }
+        },
+        cylFormula: renderIntegralTerms([['0','2π','0','2','0','4−r²','r dz dr dθ']], false),
+        cylNote: 'Sangat ideal di koordinat Tabung karena x² + y² = r²!',
+        sphFormula: `Koordinat Tabung lebih sederhana daripada Bola untuk paraboloid.`,
+        sphNote: 'Gunakan mode Tabung untuk perhitungan paling ringkas.'
+      },
+      cone: {
+        name: 'Kerucut',
+        eqText: '√(x² + y²) ≤ z ≤ 3',
+        exactVol: 9 * Math.PI,
+        exactLabel: '9π ≈ 28,2743',
+        bounds: { xMin: -3, xMax: 3, yMin: -3, yMax: 3, zMin: 0, zMax: 3 },
+        inside: (x, y, z) => z <= 3 && z >= Math.sqrt(x*x + y*y),
+        zRange: (x, y) => { const r = Math.hypot(x, y); return r <= 3 ? [[r, 3]] : []; },
+        yRange: (x, z) => { const v = z*z - x*x; return (z >= 0 && z <= 3 && v >= 0) ? [[-Math.sqrt(v), Math.sqrt(v)]] : []; },
+        xRange: (y, z) => { const v = z*z - y*y; return (z >= 0 && z <= 3 && v >= 0) ? [[-Math.sqrt(v), Math.sqrt(v)]] : []; },
+        integrals: {
+          dzdydx: { terms: [['−3','3',`−${sqrtH('9−x²')}`,sqrtH('9−x²'),sqrtH('x²+y²'),'3','dz dy dx']], note: '' },
+          dzdxdy: { terms: [['−3','3',`−${sqrtH('9−y²')}`,sqrtH('9−y²'),sqrtH('x²+y²'),'3','dz dx dy']], note: '' },
+          dydxdz: { terms: [['0','3','−z','z',`−${sqrtH('z²−x²')}`,sqrtH('z²−x²'),'dy dx dz']], note: '' },
+          dydzdx: { terms: [['−3','3','|x|','3',`−${sqrtH('z²−x²')}`,sqrtH('z²−x²'),'dy dz dx']], note: '' },
+          dxdydz: { terms: [['0','3','−z','z',`−${sqrtH('z²−y²')}`,sqrtH('z²−y²'),'dx dy dz']], note: '' },
+          dxdzdy: { terms: [['−3','3','|y|','3',`−${sqrtH('z²−y²')}`,sqrtH('z²−y²'),'dx dz dy']], note: '' }
+        },
+        cylFormula: renderIntegralTerms([['0','2π','0','3','r','3','r dz dr dθ']], false),
+        cylNote: 'Sangat rapi di koordinat Tabung karena permukaan kerucut menjadi z = r.',
+        sphFormula: renderIntegralTerms([['0','2π','0','π/4','0','3 secφ','ρ²sinφ dρ dφ dθ']], false),
+        sphNote: 'Sudut kerucut konstan φ = π/4, atap z = 3 menjadi ρ = 3 sec φ.'
+      },
+      hemisphere: {
+        name: 'Setengah Bola',
+        eqText: 'x² + y² + z² ≤ 9,  z ≥ 0',
+        exactVol: 18 * Math.PI,
+        exactLabel: '18π ≈ 56,5487',
+        bounds: { xMin: -3, xMax: 3, yMin: -3, yMax: 3, zMin: 0, zMax: 3 },
+        inside: (x, y, z) => z >= 0 && (x*x + y*y + z*z) <= 9,
+        zRange: (x, y) => { const v = 9 - x*x - y*y; return v >= 0 ? [[0, Math.sqrt(v)]] : []; },
+        yRange: (x, z) => { const v = 9 - x*x - z*z; return (z >= 0 && v >= 0) ? [[-Math.sqrt(v), Math.sqrt(v)]] : []; },
+        xRange: (y, z) => { const v = 9 - y*y - z*z; return (z >= 0 && v >= 0) ? [[-Math.sqrt(v), Math.sqrt(v)]] : []; },
+        integrals: {
+          dzdydx: { terms: [['−3','3',`−${sqrtH('9−x²')}`,sqrtH('9−x²'),'0',sqrtH('9−x²−y²'),'dz dy dx']], note: '' },
+          dzdxdy: { terms: [['−3','3',`−${sqrtH('9−y²')}`,sqrtH('9−y²'),'0',sqrtH('9−x²−y²'),'dz dx dy']], note: '' },
+          dydxdz: { terms: [['0','3',`−${sqrtH('9−z²')}`,sqrtH('9−z²'),`−${sqrtH('9−x²−z²')}`,sqrtH('9−x²−z²'),'dy dx dz']], note: '' },
+          dydzdx: { terms: [['−3','3','0',sqrtH('9−x²'),`−${sqrtH('9−x²−z²')}`,sqrtH('9−x²−z²'),'dy dz dx']], note: '' },
+          dxdydz: { terms: [['0','3',`−${sqrtH('9−z²')}`,sqrtH('9−z²'),`−${sqrtH('9−y²−z²')}`,sqrtH('9−y²−z²'),'dx dy dz']], note: '' },
+          dxdzdy: { terms: [['−3','3','0',sqrtH('9−y²'),`−${sqrtH('9−y²−z²')}`,sqrtH('9−y²−z²'),'dx dz dy']], note: '' }
+        },
+        cylFormula: renderIntegralTerms([['0','2π','0','3','0',sqrtH('9−r²'),'r dz dr dθ']], false),
+        cylNote: 'Di koordinat Tabung, setengah bola memiliki alas lingkaran r ∈ [0, 3].',
+        sphFormula: renderIntegralTerms([['0','2π','0','π/2','0','3','ρ²sinφ dρ dφ dθ']], false),
+        sphNote: 'Paling sederhana di koordinat Bola: seluruh batasnya konstan!'
+      },
+      cylinder_plane: {
+        name: 'Silinder Terpotong Bidang Miring',
+        eqText: 'x² + y² ≤ 4,  0 ≤ z ≤ 3 + x',
+        exactVol: 12 * Math.PI,
+        exactLabel: '12π ≈ 37,6991',
+        bounds: { xMin: -2, xMax: 2, yMin: -2, yMax: 2, zMin: 0, zMax: 5 },
+        inside: (x, y, z) => (x*x + y*y <= 4) && z >= 0 && z <= 3 + x,
+        zRange: (x, y) => (x*x + y*y <= 4) ? [[0, 3 + x]] : [],
+        yRange: (x, z) => { const v = 4 - x*x; return (v >= 0 && z >= 0 && z <= 3 + x) ? [[-Math.sqrt(v), Math.sqrt(v)]] : []; },
+        xRange: (y, z) => {
+          const v = 4 - y*y; if (v < 0 || z < 0) return [];
+          const lo = Math.max(-Math.sqrt(v), z - 3), hi = Math.sqrt(v);
+          return lo <= hi ? [[lo, hi]] : [];
+        },
+        integrals: {
+          dzdydx: { terms: [['−2','2',`−${sqrtH('4−x²')}`,sqrtH('4−x²'),'0','3+x','dz dy dx']], note: '' },
+          dzdxdy: { terms: [['−2','2',`−${sqrtH('4−y²')}`,sqrtH('4−y²'),'0','3+x','dz dx dy']], note: '' },
+          dydxdz: {
+            terms: [['0','1','−2','2',`−${sqrtH('4−x²')}`,sqrtH('4−x²'),'dy dx dz'], ['1','5','z−3','2',`−${sqrtH('4−x²')}`,sqrtH('4−x²'),'dy dx dz']],
+            note: 'Daerah dipecah pada <b>z = 1</b> karena untuk z &lt; 1 bidang z = 3 + x berada di luar silinder x = −2.'
+          },
+          dydzdx: { terms: [['−2','2','0','3+x',`−${sqrtH('4−x²')}`,sqrtH('4−x²'),'dy dz dx']], note: '' },
+          dxdydz: {
+            terms: [['0','1','−2','2',`−${sqrtH('4−y²')}`,sqrtH('4−y²'),'dx dy dz'], ['1','5',`−${sqrtH('4−(z−3)²')}`,sqrtH('4−(z−3)²'),'z−3',sqrtH('4−y²'),'dx dy dz']],
+            note: 'Daerah dipecah pada <b>z = 1</b> (bagian bawah utuh, bagian atas terpotong bidang x = z − 3).'
+          },
+          dxdzdy: {
+            terms: [['−2','2','0',`3−${sqrtH('4−y²')}`,`−${sqrtH('4−y²')}`,sqrtH('4−y²'),'dx dz dy'], ['−2','2',`3−${sqrtH('4−y²')}`,`3+${sqrtH('4−y²')}`,'z−3',sqrtH('4−y²'),'dx dz dy']],
+            note: 'Daerah dipecah sepanjang kurva potong <b>z = 3 − √(4 − y²)</b>.'
+          }
+        },
+        cylFormula: renderIntegralTerms([['0','2π','0','2','0','3+r cosθ','r dz dr dθ']], false),
+        cylNote: 'Sangat rapi di koordinat Tabung karena selubung silinder adalah r = 2.',
+        sphFormula: `Koordinat Tabung jauh lebih sesuai dibanding Bola.`,
+        sphNote: 'Silinder vertikal x² + y² = 4 lebih mudah diintegrasikan dalam Tabung.'
+      },
+      bowl: {
+        name: 'Mangkuk Paraboloid-Silinder',
+        eqText: 'x² + y² ≤ 4,  0 ≤ z ≤ x² + y²',
+        exactVol: 8 * Math.PI,
+        exactLabel: '8π ≈ 25,1327',
+        bounds: { xMin: -2, xMax: 2, yMin: -2, yMax: 2, zMin: 0, zMax: 4 },
+        inside: (x, y, z) => { const r2 = x*x + y*y; return r2 <= 4 && z >= 0 && z <= r2; },
+        zRange: (x, y) => { const r2 = x*x + y*y; return r2 <= 4 ? [[0, r2]] : []; },
+        yRange: (x, z) => {
+          const outV = 4 - x*x; if (outV < 0 || z < 0 || z > 4) return [];
+          const out = Math.sqrt(outV);
+          const inV = z - x*x;
+          if (inV <= 0) return [[-out, out]];
+          const inn = Math.sqrt(inV);
+          return inn < out ? [[-out, -inn], [inn, out]] : [];
+        },
+        xRange: (y, z) => {
+          const outV = 4 - y*y; if (outV < 0 || z < 0 || z > 4) return [];
+          const out = Math.sqrt(outV);
+          const inV = z - y*y;
+          if (inV <= 0) return [[-out, out]];
+          const inn = Math.sqrt(inV);
+          return inn < out ? [[-out, -inn], [inn, out]] : [];
+        },
+        integrals: {
+          dzdydx: { terms: [['−2','2',`−${sqrtH('4−x²')}`,sqrtH('4−x²'),'0','x²+y²','dz dy dx']], note: '' },
+          dzdxdy: { terms: [['−2','2',`−${sqrtH('4−y²')}`,sqrtH('4−y²'),'0','x²+y²','dz dx dy']], note: '' },
+          dydxdz: {
+            terms: [['0','4',`−${sqrtH('z')}`,sqrtH('z'),sqrtH('z−x²'),sqrtH('4−x²'),'dy dx dz']],
+            note: 'Potongan horizontal berbentuk <b>cincin berlubang</b> <span class="math-font">√z ≤ r ≤ 2</span>! Simetri y ± menghasilkan 2 segmen penembusan sinar.'
+          },
+          dydzdx: {
+            terms: [['−2','2','0','x²',`−${sqrtH('4−x²')}`,sqrtH('4−x²'),'dy dz dx'], ['−2','2','x²','4',sqrtH('z−x²'),sqrtH('4−x²'),'dy dz dx']],
+            note: 'Untuk z &gt; x², sinar menembus dua segmen terpisah akibat lubang mangkuk.'
+          },
+          dxdydz: {
+            terms: [['0','4',`−${sqrtH('z')}`,sqrtH('z'),sqrtH('z−y²'),sqrtH('4−y²'),'dx dy dz']],
+            note: 'Potongan horizontal berbentuk <b>cincin berlubang</b> <span class="math-font">√z ≤ r ≤ 2</span>.'
+          },
+          dxdzdy: {
+            terms: [['−2','2','0','y²',`−${sqrtH('4−y²')}`,sqrtH('4−y²'),'dx dz dy'], ['−2','2','y²','4',sqrtH('z−y²'),sqrtH('4−y²'),'dx dz dy']],
+            note: 'Untuk z &gt; y², sinar horizontal menembus dua segmen terpisah.'
+          }
+        },
+        cylFormula: renderIntegralTerms([['0','2π','0','2','0','r²','r dz dr dθ']], false),
+        cylNote: 'Sangat sederhana di Tabung: r ∈ [0, 2] dan z ∈ [0, r²].',
+        sphFormula: `Koordinat Tabung jauh lebih sederhana daripada Bola.`,
+        sphNote: 'Gunakan Tabung untuk mangkuk paraboloid-silinder.'
+      },
+      two_paraboloids: {
+        name: 'Irisan Dua Paraboloid',
+        eqText: 'x² + y² ≤ z ≤ 4 − x² − y²',
+        exactVol: 4 * Math.PI,
+        exactLabel: '4π ≈ 12,5664',
+        bounds: { xMin: -Math.SQRT2, xMax: Math.SQRT2, yMin: -Math.SQRT2, yMax: Math.SQRT2, zMin: 0, zMax: 4 },
+        inside: (x, y, z) => { const r2 = x*x + y*y; return z >= r2 && z <= 4 - r2; },
+        zRange: (x, y) => { const r2 = x*x + y*y; return r2 <= 2 ? [[r2, 4 - r2]] : []; },
+        yRange: (x, z) => {
+          const v = (z <= 2 ? z : 4 - z) - x*x;
+          return (z >= 0 && z <= 4 && v >= 0) ? [[-Math.sqrt(v), Math.sqrt(v)]] : [];
+        },
+        xRange: (y, z) => {
+          const v = (z <= 2 ? z : 4 - z) - y*y;
+          return (z >= 0 && z <= 4 && v >= 0) ? [[-Math.sqrt(v), Math.sqrt(v)]] : [];
+        },
+        integrals: {
+          dzdydx: { terms: [[`−${sqrtH('2')}`,sqrtH('2'),`−${sqrtH('2−x²')}`,sqrtH('2−x²'),'x²+y²','4−x²−y²','dz dy dx']], note: '' },
+          dzdxdy: { terms: [[`−${sqrtH('2')}`,sqrtH('2'),`−${sqrtH('2−y²')}`,sqrtH('2−y²'),'x²+y²','4−x²−y²','dz dx dy']], note: '' },
+          dydxdz: {
+            terms: [['0','2',`−${sqrtH('z')}`,sqrtH('z'),`−${sqrtH('z−x²')}`,sqrtH('z−x²'),'dy dx dz'], ['2','4',`−${sqrtH('4−z')}`,sqrtH('4−z'),`−${sqrtH('4−z−x²')}`,sqrtH('4−z−x²'),'dy dx dz']],
+            note: 'Daerah dipecah pada <b>z = 2</b> tempat kedua paraboloid berpotongan (lingkaran r = √2).'
+          },
+          dydzdx: { terms: [[`−${sqrtH('2')}`,sqrtH('2'),'x²','4−x²',`−${sqrtH('min(z,4−z)−x²')}`,sqrtH('min(z,4−z)−x²'),'dy dz dx']], note: 'Batas y bergantung pada z ≤ 2 atau z ≥ 2.' },
+          dxdydz: {
+            terms: [['0','2',`−${sqrtH('z')}`,sqrtH('z'),`−${sqrtH('z−y²')}`,sqrtH('z−y²'),'dx dy dz'], ['2','4',`−${sqrtH('4−z')}`,sqrtH('4−z'),`−${sqrtH('4−z−y²')}`,sqrtH('4−z−y²'),'dx dy dz']],
+            note: 'Daerah dipecah pada <b>z = 2</b> tempat kedua paraboloid berpotongan.'
+          },
+          dxdzdy: { terms: [[`−${sqrtH('2')}`,sqrtH('2'),'y²','4−y²',`−${sqrtH('min(z,4−z)−y²')}`,sqrtH('min(z,4−z)−y²'),'dx dz dy']], note: 'Batas x bergantung pada z ≤ 2 atau z ≥ 2.' }
+        },
+        cylFormula: renderIntegralTerms([['0','2π','0',sqrtH('2'),'r²','4−r²','r dz dr dθ']], false),
+        cylNote: 'Sangat elegan di Tabung: kurva potong menjadi r = √2.',
+        sphFormula: `Koordinat Tabung lebih sederhana untuk irisan dua paraboloid.`,
+        sphNote: 'Gunakan mode Tabung.'
+      }
+    };
+
+    let activeModel = null;
+
+    // Order meta: outer, mid, inner, proj plane
+    const ORDER_META = {
+      dzdydx: { outer: 'x', mid: 'y', inner: 'z', proj: 'xy', label: 'dz dy dx' },
+      dzdxdy: { outer: 'y', mid: 'x', inner: 'z', proj: 'xy', label: 'dz dx dy' },
+      dydxdz: { outer: 'z', mid: 'x', inner: 'y', proj: 'xz', label: 'dy dx dz' },
+      dydzdx: { outer: 'x', mid: 'z', inner: 'y', proj: 'xz', label: 'dy dz dx' },
+      dxdydz: { outer: 'z', mid: 'y', inner: 'x', proj: 'yz', label: 'dx dy dz' },
+      dxdzdy: { outer: 'y', mid: 'z', inner: 'x', proj: 'yz', label: 'dx dz dy' }
+    };
+
+    function getRangeFor(axis, a, b) {
+      if (axis === 'z') return activeModel.zRange(a, b);
+      if (axis === 'y') return activeModel.yRange(a, b);
+      return activeModel.xRange(a, b);
+    }
+    function getAxisBounds(axis) {
+      const bd = activeModel.bounds;
+      if (axis === 'x') return [bd.xMin, bd.xMax];
+      if (axis === 'y') return [bd.yMin, bd.yMax];
+      return [bd.zMin, bd.zMax];
+    }
+
+    // =========================================================================
+    // 4. THREE.JS SETUP (STRICT Z-UP RIGHT-HANDED!)
+    // =========================================================================
+    let scene, camera, renderer, controls, hemiLight, dirLight1, dirLight2;
+    let axesGroup, gridGroup, solidGroup, projGroup, sliceGroup, rayGroup, riemannGroup, cylGroup, sphGroup;
+    let camTargetPos = null, camTargetLook = null;
+
+    function disposeGroup(g) {
+      if (!g) return;
+      while (g.children.length > 0) {
+        const o = g.children[0];
+        g.remove(o);
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) {
+          if (Array.isArray(o.material)) o.material.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+          else { if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
+        }
+        if (o.children && o.children.length) disposeGroup(o);
+      }
+    }
+
+    function makeSprite(text, color, bg, scale = 0.48) {
+      const c = document.createElement('canvas');
+      const ctx = c.getContext('2d');
+      ctx.font = 'bold 42px Inter, Arial, sans-serif';
+      const w = Math.ceil(ctx.measureText(text).width) + 28;
+      c.width = w; c.height = 64;
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.roundRect(2, 2, w - 4, 60, 12); ctx.fill();
+      ctx.font = 'bold 42px Inter, Arial, sans-serif';
+      ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, w / 2, 33);
+      const tex = new THREE.CanvasTexture(c);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+      sp.scale.set((w / 64) * scale, scale, 1);
+      return sp;
+    }
+
+    function initThree() {
+      const canvas = document.getElementById('three-canvas');
+      const container = canvas.parentElement;
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.05, 160);
+      camera.up.set(0, 0, 1); // STRICT Z-UP!
+
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2));
+      renderer.setSize(container.clientWidth, container.clientHeight, false);
+
+      controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      // Cancel any auto camera animation when user manually drags/zooms
+      controls.addEventListener('start', () => {
+        camTargetPos = null; camTargetLook = null;
+      });
+
+      hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.95);
+      dirLight1 = new THREE.DirectionalLight(0xffffff, 0.72);
+      dirLight1.position.set(10, 12, 16);
+      dirLight2 = new THREE.DirectionalLight(0x93c5fd, 0.35);
+      dirLight2.position.set(-10, -8, 6);
+      scene.add(hemiLight, dirLight1, dirLight2);
+
+      gridGroup = new THREE.Group();
+      axesGroup = new THREE.Group();
+      solidGroup = new THREE.Group();
+      projGroup = new THREE.Group();
+      sliceGroup = new THREE.Group();
+      rayGroup = new THREE.Group();
+      riemannGroup = new THREE.Group();
+      cylGroup = new THREE.Group();
+      sphGroup = new THREE.Group();
+      scene.add(gridGroup, axesGroup, solidGroup, projGroup, sliceGroup, rayGroup, riemannGroup, cylGroup, sphGroup);
+
+      // ResizeObserver for instant mobile/tablet rotation adaptation
+      const ro = new ResizeObserver(() => {
+        const w = container.clientWidth, h = container.clientHeight;
+        if (!w || !h) return;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2));
+        renderer.setSize(w, h, false);
+      });
+      ro.observe(container);
+
+      applyThemeToScene();
+      animate();
+    }
+
+    function applyThemeToScene() {
+      const dark = state.theme === 'dark';
+      scene.background = new THREE.Color(dark ? 0x0c1220 : 0xf4f7fb);
+      hemiLight.color.setHex(dark ? 0xdbeafe : 0xffffff);
+      hemiLight.groundColor.setHex(dark ? 0x1e293b : 0xcbd5e1);
+      hemiLight.intensity = dark ? 0.75 : 0.95;
+      dirLight1.intensity = dark ? 0.85 : 0.7;
+      if (activeModel) {
+        rebuildAxesAndGrid();
+        rebuildSolidMeshes();
+        rebuildCylSphElements();
+      }
+    }
+
+    function fitCamera(mode = 'persp') {
+      if (!activeModel) return;
+      const b = activeModel.bounds;
+      const cx = (b.xMin + b.xMax) / 2, cy = (b.yMin + b.yMax) / 2, cz = (b.zMin + b.zMax) / 2;
+      const sz = Math.max(b.xMax - b.xMin, b.yMax - b.yMin, b.zMax - b.zMin, 3);
+      const d = sz * 2.05;
+      camTargetLook = new THREE.Vector3(cx, cy, cz);
+      if (mode === 'persp') {
+        camTargetPos = new THREE.Vector3(cx + d * 0.78, cy + d * 0.72, cz + d * 0.62);
+      } else if (mode === 'xy') {
+        camTargetPos = new THREE.Vector3(cx + 0.01, cy - 0.01, cz + d * 1.45);
+      } else if (mode === 'xz') {
+        camTargetPos = new THREE.Vector3(cx, cy + d * 1.45, cz + 0.02);
+      } else if (mode === 'yz') {
+        camTargetPos = new THREE.Vector3(cx + d * 1.45, cy, cz + 0.02);
+      }
+    }
+
+    // =========================================================================
+    // 5. BUILD AXES, GRID, SOLID MESHES & PROJECTIONS
+    // =========================================================================
+    function rebuildAxesAndGrid() {
+      disposeGroup(gridGroup);
+      disposeGroup(axesGroup);
+      const dark = state.theme === 'dark';
+      const b = activeModel.bounds;
+      const xLo = Math.min(-1, Math.floor(b.xMin) - 1), xHi = Math.max(3, Math.ceil(b.xMax) + 1);
+      const yLo = Math.min(-1, Math.floor(b.yMin) - 1), yHi = Math.max(3, Math.ceil(b.yMax) + 1);
+      const zLo = Math.min(-0.5, Math.floor(b.zMin)), zHi = Math.max(3, Math.ceil(b.zMax) + 1);
+
+      const gridColor = dark ? 0x22304a : 0xd3dde9;
+      const pts = [];
+      for (let x = xLo; x <= xHi; x++) pts.push(new THREE.Vector3(x, yLo, 0), new THREE.Vector3(x, yHi, 0));
+      for (let y = yLo; y <= yHi; y++) pts.push(new THREE.Vector3(xLo, y, 0), new THREE.Vector3(xHi, y, 0));
+      gridGroup.add(new THREE.LineSegments(
+        new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({ color: gridColor, transparent: true, opacity: dark ? 0.7 : 0.85 })
+      ));
+
+      const bgLbl = dark ? 'rgba(17,24,39,0.88)' : 'rgba(255,255,255,0.88)';
+      const addAxis = (from, to, colorHex, label, lp) => {
+        const dir = to.clone().sub(from);
+        const arrow = new THREE.ArrowHelper(dir.clone().normalize(), from, dir.length(), colorHex, 0.34, 0.16);
+        axesGroup.add(arrow);
+        const sp = makeSprite(label, '#' + colorHex.toString(16).padStart(6, '0'), bgLbl, 0.52);
+        sp.position.copy(lp);
+        axesGroup.add(sp);
+      };
+      addAxis(new THREE.Vector3(xLo, 0, 0), new THREE.Vector3(xHi + 0.4, 0, 0), dark ? 0xf87171 : 0xdc2626, 'x', new THREE.Vector3(xHi + 0.75, 0, 0));
+      addAxis(new THREE.Vector3(0, yLo, 0), new THREE.Vector3(0, yHi + 0.4, 0), dark ? 0x4ade80 : 0x16a34a, 'y', new THREE.Vector3(0, yHi + 0.75, 0));
+      addAxis(new THREE.Vector3(0, 0, zLo), new THREE.Vector3(0, 0, zHi + 0.4), dark ? 0x60a5fa : 0x2563eb, 'z', new THREE.Vector3(0, 0, zHi + 0.75));
+    }
+
+    function buildParametricSolid() {
+      const p = state.preset;
+      const g = new THREE.Group();
+      const mkMat = (color, op, doubleS = true) => new THREE.MeshStandardMaterial({
+        color, transparent: true, opacity: op,
+        side: doubleS ? THREE.DoubleSide : THREE.FrontSide,
+        roughness: 0.4, metalness: 0.06, depthWrite: op > 0.75
+      });
+
+      const addSurface = (geo, mat, name) => {
+        const m = new THREE.Mesh(geo, mat);
+        m.name = name;
+        g.add(m);
+        if (state.showWire) {
+          const wire = new THREE.LineSegments(
+            new THREE.EdgesGeometry(geo, 16),
+            new THREE.LineBasicMaterial({ color: state.theme === 'dark' ? 0x94a3b8 : 0x1e293b, transparent: true, opacity: 0.25 })
+          );
+          wire.name = 'wireframe';
+          g.add(wire);
+        }
+      };
+
+      const op = state.opacity;
+      const mBot = mkMat(state.colors.bottom, op * 0.9);
+      const mTop = mkMat(state.colors.top, op);
+      const mFill = mkMat(state.colors.solid, op * 0.68);
+
+      const mkGridGeo = (nu, nv, fn) => {
+        const pos = [], idx = [];
+        for (let i = 0; i <= nu; i++) {
+          for (let j = 0; j <= nv; j++) {
+            const v = fn(i / nu, j / nv);
+            pos.push(v[0], v[1], v[2]);
+          }
+        }
+        const row = nv + 1;
+        for (let i = 0; i < nu; i++) {
+          for (let j = 0; j < nv; j++) {
+            const a = i * row + j, b = (i + 1) * row + j, c = (i + 1) * row + (j + 1), d = i * row + (j + 1);
+            idx.push(a, b, c, a, c, d);
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        return geo;
+      };
+
+      if (p === 'tetrahedron') {
+        const v0 = [0,0,0], v1 = [4,0,0], v2 = [0,4,0], v3 = [0,0,4];
+        const tri = (a, b, c) => {
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.Float32BufferAttribute([...a,...b,...c], 3));
+          geo.computeVertexNormals(); return geo;
+        };
+        addSurface(tri(v0, v1, v2), mBot, 'surf_bottom');
+        addSurface(tri(v1, v2, v3), mTop, 'surf_top');
+        addSurface(tri(v0, v1, v3), mFill, 'surf_wall');
+        addSurface(tri(v0, v2, v3), mFill, 'surf_wall');
+      } else if (p === 'paraboloid') {
+        addSurface(mkGridGeo(36, 20, (u, v) => { const a = u * Math.PI * 2, r = 2 * v; return [r*Math.cos(a), r*Math.sin(a), 0]; }), mBot, 'surf_bottom');
+        addSurface(mkGridGeo(40, 22, (u, v) => { const a = u * Math.PI * 2, r = 2 * v; return [r*Math.cos(a), r*Math.sin(a), 4 - r*r]; }), mTop, 'surf_top');
+      } else if (p === 'cone') {
+        addSurface(mkGridGeo(36, 20, (u, v) => { const a = u * Math.PI * 2, r = 3 * v; return [r*Math.cos(a), r*Math.sin(a), 3]; }), mTop, 'surf_top');
+        addSurface(mkGridGeo(40, 20, (u, v) => { const a = u * Math.PI * 2, r = 3 * v; return [r*Math.cos(a), r*Math.sin(a), r]; }), mBot, 'surf_bottom');
+      } else if (p === 'hemisphere') {
+        addSurface(mkGridGeo(36, 20, (u, v) => { const a = u * Math.PI * 2, r = 3 * v; return [r*Math.cos(a), r*Math.sin(a), 0]; }), mBot, 'surf_bottom');
+        addSurface(mkGridGeo(40, 22, (u, v) => {
+          const th = u * Math.PI * 2, ph = v * Math.PI / 2;
+          return [3*Math.sin(ph)*Math.cos(th), 3*Math.sin(ph)*Math.sin(th), 3*Math.cos(ph)];
+        }), mTop, 'surf_top');
+      } else if (p === 'cylinder_plane') {
+        addSurface(mkGridGeo(36, 18, (u, v) => { const a = u * Math.PI * 2, r = 2 * v; return [r*Math.cos(a), r*Math.sin(a), 0]; }), mBot, 'surf_bottom');
+        addSurface(mkGridGeo(36, 18, (u, v) => { const a = u * Math.PI * 2, r = 2 * v; const x = r*Math.cos(a); return [x, r*Math.sin(a), 3 + x]; }), mTop, 'surf_top');
+        addSurface(mkGridGeo(40, 12, (u, v) => { const a = u * Math.PI * 2; const x = 2*Math.cos(a); return [x, 2*Math.sin(a), v * (3 + x)]; }), mFill, 'surf_wall');
+      } else if (p === 'bowl') {
+        addSurface(mkGridGeo(36, 18, (u, v) => { const a = u * Math.PI * 2, r = 2 * v; return [r*Math.cos(a), r*Math.sin(a), 0]; }), mBot, 'surf_bottom');
+        addSurface(mkGridGeo(40, 22, (u, v) => { const a = u * Math.PI * 2, r = 2 * v; return [r*Math.cos(a), r*Math.sin(a), r*r]; }), mTop, 'surf_top');
+        addSurface(mkGridGeo(40, 12, (u, v) => { const a = u * Math.PI * 2; return [2*Math.cos(a), 2*Math.sin(a), 4 * v]; }), mFill, 'surf_wall');
+      } else if (p === 'two_paraboloids') {
+        const R = Math.SQRT2;
+        addSurface(mkGridGeo(40, 20, (u, v) => { const a = u * Math.PI * 2, r = R * v; return [r*Math.cos(a), r*Math.sin(a), r*r]; }), mBot, 'surf_bottom');
+        addSurface(mkGridGeo(40, 20, (u, v) => { const a = u * Math.PI * 2, r = R * v; return [r*Math.cos(a), r*Math.sin(a), 4 - r*r]; }), mTop, 'surf_top');
+      } else {
+        // Custom function parametric mesh
+        const { xMin, xMax, yMinFn, yMaxFn, zMinFn, zMaxFn } = activeModel;
+        const nu = 32, nv = 32;
+        const evalZ = (x, y, top) => {
+          let z0 = zMinFn(x, y), z1 = zMaxFn(x, y);
+          if (!Number.isFinite(z0)) z0 = 0;
+          if (!Number.isFinite(z1)) z1 = z0;
+          if (z1 < z0) z1 = z0;
+          return top ? z1 : z0;
+        };
+        addSurface(mkGridGeo(nu, nv, (u, v) => {
+          const x = xMin + (xMax - xMin) * u;
+          const y0 = yMinFn(x), y1 = yMaxFn(x);
+          const y = (Number.isFinite(y0) && Number.isFinite(y1)) ? y0 + (y1 - y0) * v : 0;
+          return [x, y, evalZ(x, y, false)];
+        }), mBot, 'surf_bottom');
+        addSurface(mkGridGeo(nu, nv, (u, v) => {
+          const x = xMin + (xMax - xMin) * u;
+          const y0 = yMinFn(x), y1 = yMaxFn(x);
+          const y = (Number.isFinite(y0) && Number.isFinite(y1)) ? y0 + (y1 - y0) * v : 0;
+          return [x, y, evalZ(x, y, true)];
+        }), mTop, 'surf_top');
+      }
+      return g;
+    }
+
+    function rebuildSolidMeshes() {
+      disposeGroup(solidGroup);
+      solidGroup.add(buildParametricSolid());
+      syncVisibility();
+    }
+
+    function rebuildProjection() {
+      disposeGroup(projGroup);
+      const proj = ORDER_META[state.order].proj;
+      const b = activeModel.bounds;
+      const [a0, a1] = proj === 'yz' ? [b.yMin, b.yMax] : [b.xMin, b.xMax];
+      const [b0, b1] = proj === 'xy' ? [b.yMin, b.yMax] : [b.zMin, b.zMax];
+
+      // Sample numerical silhouette for crisp, always-accurate projection on xy, xz, or yz
+      const N = 46;
+      const da = (a1 - a0) / N, db = (b1 - b0) / N;
+      const mat = new THREE.MeshBasicMaterial({
+        color: state.colors.proj, transparent: true, opacity: 0.36,
+        side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+      });
+      const pos = [];
+      for (let i = 0; i < N; i++) {
+        for (let j = 0; j < N; j++) {
+          const u = a0 + (i + 0.5) * da;
+          const v = b0 + (j + 0.5) * db;
+          let hit = false;
+          if (proj === 'xy') hit = activeModel.zRange(u, v).length > 0;
+          else if (proj === 'xz') hit = activeModel.yRange(u, v).length > 0;
+          else hit = activeModel.xRange(u, v).length > 0;
+          if (!hit) continue;
+          const ua = a0 + i * da, ub = ua + da, va = b0 + j * db, vb = va + db;
+          const p = (x, y) => proj === 'xy' ? [x, y, 0.012] : (proj === 'xz' ? [x, 0.012, y] : [0.012, x, y]);
+          const q1 = p(ua, va), q2 = p(ub, va), q3 = p(ub, vb), q4 = p(ua, vb);
+          pos.push(...q1, ...q2, ...q3, ...q1, ...q3, ...q4);
+        }
+      }
+      if (pos.length) {
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        projGroup.add(new THREE.Mesh(geo, mat));
+      }
+    }
+
+    // =========================================================================
+    // 6. RAY / COLUMN SWEEP & SLICE PLANE
+    // =========================================================================
+    function updateRayAndSlice() {
+      disposeGroup(rayGroup);
+      disposeGroup(sliceGroup);
+      const readout = document.getElementById('ray-readout');
+      const detail = document.getElementById('ray-detail-box');
+      if (!activeModel || (!state.showRay && !state.showSlicePlane && state.stage !== 4)) {
+        readout.style.display = 'none';
+        return;
+      }
+
+      const meta = ORDER_META[state.order];
+      const [oMin, oMax] = getAxisBounds(meta.outer);
+      const [mMin, mMax] = getAxisBounds(meta.mid);
+      const outerVal = oMin + (oMax - oMin) * (state.outerPct / 100);
+      const midVal = mMin + (mMax - mMin) * (state.midPct / 100);
+
+      document.getElementById('lbl-outer-var').textContent = `Variabel Luar (${meta.outer}) = ${outerVal.toFixed(2)}`;
+      document.getElementById('val-outer-var').textContent = `${Math.round(state.outerPct)}%`;
+      document.getElementById('lbl-mid-var').textContent = `Variabel Tengah (${meta.mid}) = ${midVal.toFixed(2)}`;
+      document.getElementById('val-mid-var').textContent = `${Math.round(state.midPct)}%`;
+
+      const mkPt = (o, m, inn) => {
+        const obj = { [meta.outer]: o, [meta.mid]: m, [meta.inner]: inn };
+        return new THREE.Vector3(obj.x, obj.y, obj.z);
+      };
+
+      // Slice plane at outerVal
+      if (state.showSlicePlane || state.stage === 4) {
+        const [iMin, iMax] = getAxisBounds(meta.inner);
+        const sPos = [];
+        const steps = 28;
+        for (let i = 0; i < steps; i++) {
+          const mv = mMin + (mMax - mMin) * ((i + 0.5) / steps);
+          const segs = getRangeFor(meta.inner, meta.outer === 'x' ? outerVal : (meta.mid === 'x' ? mv : 0),
+                                    meta.outer === 'y' ? outerVal : (meta.mid === 'y' ? mv : 0));
+          // Handle general mapping cleanly:
+          const cObj = { [meta.outer]: outerVal, [meta.mid]: mv };
+          const aArg = meta.inner === 'z' ? cObj.x : (meta.inner === 'y' ? cObj.x : cObj.y);
+          const bArg = meta.inner === 'z' ? cObj.y : cObj.z;
+          const rgs = getRangeFor(meta.inner, aArg, bArg);
+          const dm = (mMax - mMin) / steps;
+          rgs.forEach(([lo, hi]) => {
+            if (hi <= lo) return;
+            const q1 = mkPt(outerVal, mv - dm/2, lo), q2 = mkPt(outerVal, mv + dm/2, lo);
+            const q3 = mkPt(outerVal, mv + dm/2, hi), q4 = mkPt(outerVal, mv - dm/2, hi);
+            sPos.push(q1.x,q1.y,q1.z, q2.x,q2.y,q2.z, q3.x,q3.y,q3.z, q1.x,q1.y,q1.z, q3.x,q3.y,q3.z, q4.x,q4.y,q4.z);
+          });
+        }
+        if (sPos.length) {
+          const sGeo = new THREE.BufferGeometry();
+          sGeo.setAttribute('position', new THREE.Float32BufferAttribute(sPos, 3));
+          sliceGroup.add(new THREE.Mesh(sGeo, new THREE.MeshBasicMaterial({
+            color: state.colors.sweep, transparent: true, opacity: 0.24, side: THREE.DoubleSide
+          })));
+        }
+      }
+
+      // Ray / Column Sweep along inner variable
+      const cObj = { [meta.outer]: outerVal, [meta.mid]: midVal };
+      const aArg = meta.inner === 'z' ? cObj.x : (meta.inner === 'y' ? cObj.x : cObj.y);
+      const bArg = meta.inner === 'z' ? cObj.y : cObj.z;
+      const segs = getRangeFor(meta.inner, aArg, bArg);
+
+      if (state.showRay || state.stage === 4) {
+        const colMat = new THREE.MeshStandardMaterial({ color: state.colors.sweep, roughness: 0.3 });
+        const ptMatIn = new THREE.MeshBasicMaterial({ color: state.colors.bottom });
+        const ptMatOut = new THREE.MeshBasicMaterial({ color: state.colors.top });
+
+        segs.forEach(([lo, hi]) => {
+          const len = Math.max(0.03, hi - lo);
+          const p0 = mkPt(outerVal, midVal, lo), p1 = mkPt(outerVal, midVal, hi);
+          const midP = p0.clone().add(p1).multiplyScalar(0.5);
+          const box = new THREE.Mesh(
+            meta.inner === 'z' ? new THREE.BoxGeometry(0.14, 0.14, len) :
+            meta.inner === 'y' ? new THREE.BoxGeometry(0.14, len, 0.14) :
+                                 new THREE.BoxGeometry(len, 0.14, 0.14),
+            colMat
+          );
+          box.position.copy(midP);
+          rayGroup.add(box);
+          const s0 = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), ptMatIn); s0.position.copy(p0);
+          const s1 = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), ptMatOut); s1.position.copy(p1);
+          rayGroup.add(s0, s1);
+
+          // Dashed projection drop line
+          if (state.showProjLines) {
+            const projP = mkPt(outerVal, midVal, 0);
+            const dash = new THREE.Line(
+              new THREE.BufferGeometry().setFromPoints([p0, projP]),
+              new THREE.LineDashedMaterial({ color: state.colors.proj, dashSize: 0.14, gapSize: 0.1 })
+            );
+            dash.computeLineDistances();
+            rayGroup.add(dash);
+            const dot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), new THREE.MeshBasicMaterial({ color: state.colors.proj }));
+            dot.position.copy(projP);
+            rayGroup.add(dot);
+          }
+        });
+      }
+
+      const segText = segs.length
+        ? segs.map(([a, b]) => `[${a.toFixed(2)}, ${b.toFixed(2)}]`).join(' ∪ ')
+        : '(di luar daerah)';
+      const html = `<b>${meta.outer}</b>=${outerVal.toFixed(2)}, <b>${meta.mid}</b>=${midVal.toFixed(2)}<br><b>${meta.inner}</b> masuk→keluar: ${segText}`;
+      readout.innerHTML = html;
+      readout.style.display = 'block';
+      detail.innerHTML = html;
+    }
+
+    // =========================================================================
+    // 7. HIGH-RESOLUTION RIEMANN VOXELS (INSTANCED MESH + SURFACE CULLING)
+    // =========================================================================
+    function evaluateCell(x0, x1, y0, y1, z0, z1, sample) {
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, mz = (z0 + z1) / 2;
+      if (sample === 'mid') return activeModel.inside(mx, my, mz);
+      const pts = [
+        [x0,y0,z0],[x1,y0,z0],[x0,y1,z0],[x1,y1,z0],
+        [x0,y0,z1],[x1,y0,z1],[x0,y1,z1],[x1,y1,z1],[mx,my,mz]
+      ];
+      if (sample === 'lower') return pts.every(([x,y,z]) => activeModel.inside(x,y,z));
+      return pts.some(([x,y,z]) => activeModel.inside(x,y,z));
+    }
+
+    function rebuildRiemann() {
+      disposeGroup(riemannGroup);
+      if (!activeModel || state.coordMode !== 'cartesian' || (!state.showRiemann && state.stage !== 6)) return;
+
+      const N = state.riemannN;
+      const b = activeModel.bounds;
+      const dx = (b.xMax - b.xMin) / N, dy = (b.yMax - b.yMin) / N, dz = (b.zMax - b.zMin) / N;
+      const dV = dx * dy * dz;
+      const total = N * N * N;
+      const occ = new Uint8Array(total);
+      const idxOf = (i, j, k) => (i * N + j) * N + k;
+
+      let activeCount = 0;
+      for (let i = 0; i < N; i++) {
+        const x0 = b.xMin + i * dx, x1 = x0 + dx;
+        for (let j = 0; j < N; j++) {
+          const y0 = b.yMin + j * dy, y1 = y0 + dy;
+          for (let k = 0; k < N; k++) {
+            const z0 = b.zMin + k * dz, z1 = z0 + dz;
+            if (evaluateCell(x0, x1, y0, y1, z0, z1, state.riemannSample)) {
+              occ[idxOf(i, j, k)] = 1;
+              activeCount++;
+            }
+          }
+        }
+      }
+
+      const cutIdx = Math.max(0, Math.min(N - 1, Math.floor((state.cutPct / 100) * N)));
+      const vis = [];
+      for (let i = 0; i < N; i++) {
+        if (state.riemannMode === 'cutaway' && state.cutAxis === 'x' && i > cutIdx) continue;
+        for (let j = 0; j < N; j++) {
+          if (state.riemannMode === 'cutaway' && state.cutAxis === 'y' && j > cutIdx) continue;
+          for (let k = 0; k < N; k++) {
+            if (state.riemannMode === 'cutaway' && state.cutAxis === 'z' && k > cutIdx) continue;
+            if (!occ[idxOf(i, j, k)]) continue;
+            const atCut = state.riemannMode === 'cutaway' && (
+              (state.cutAxis === 'x' && i === cutIdx) ||
+              (state.cutAxis === 'y' && j === cutIdx) ||
+              (state.cutAxis === 'z' && k === cutIdx)
+            );
+            const isSurf = atCut || i === 0 || i === N-1 || j === 0 || j === N-1 || k === 0 || k === N-1 ||
+              !occ[idxOf(i-1,j,k)] || !occ[idxOf(i+1,j,k)] ||
+              !occ[idxOf(i,j-1,k)] || !occ[idxOf(i,j+1,k)] ||
+              !occ[idxOf(i,j,k-1)] || !occ[idxOf(i,j,k+1)];
+            if (isSurf) vis.push(i, j, k);
+          }
+        }
+      }
+
+      const rCount = vis.length / 3;
+      const geo = new THREE.BoxGeometry(dx * (N >= 16 ? 0.99 : 0.94), dy * (N >= 16 ? 0.99 : 0.94), dz * (N >= 16 ? 0.99 : 0.94));
+      const mat = new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.05 });
+      const inst = new THREE.InstancedMesh(geo, mat, Math.max(1, rCount));
+      const dummy = new THREE.Object3D();
+      const baseCol = new THREE.Color(state.colors.sweep);
+      const col = new THREE.Color();
+      const zSpan = Math.max(1e-4, b.zMax - b.zMin);
+
+      for (let m = 0; m < rCount; m++) {
+        const i = vis[m*3], j = vis[m*3+1], k = vis[m*3+2];
+        const x = b.xMin + (i + 0.5) * dx;
+        const y = b.yMin + (j + 0.5) * dy;
+        const z = b.zMin + (k + 0.5) * dz;
+        dummy.position.set(x, y, z);
+        dummy.updateMatrix();
+        inst.setMatrixAt(m, dummy.matrix);
+        const t = (z - b.zMin) / zSpan;
+        col.copy(baseCol).offsetHSL(0.08 * (t - 0.5), 0, 0.14 * (t - 0.4));
+        inst.setColorAt(m, col);
+      }
+      inst.instanceMatrix.needsUpdate = true;
+      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+      riemannGroup.add(inst);
+
+      const vol = activeCount * dV;
+      const err = activeModel.refVol > 0 ? Math.abs(vol - activeModel.refVol) / activeModel.refVol * 100 : 0;
+      document.getElementById('m-dv').textContent = dV.toFixed(4);
+      document.getElementById('m-cells').textContent = `${activeCount.toLocaleString('id-ID')} / ${total.toLocaleString('id-ID')}`;
+      document.getElementById('m-vol').textContent = vol.toFixed(4);
+      document.getElementById('m-err').textContent = `${err.toFixed(2)}%`;
+      document.getElementById('m-rendered-note').textContent = `Dirender GPU: ${rCount.toLocaleString('id-ID')} sel permukaan (Surface Culling aktif, wireframe otomatis mati saat N ≥ 16).`;
+    }
+
+    function drawConvergenceChart() {
+      const canvas = document.getElementById('conv-canvas');
+      if (!canvas || !activeModel) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+      const dark = state.theme === 'dark';
+      ctx.fillStyle = dark ? '#111827' : '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      const Ns = [4, 8, 12, 16, 20, 28];
+      const b = activeModel.bounds;
+      const res = Ns.map(n => {
+        const dx = (b.xMax - b.xMin)/n, dy = (b.yMax - b.yMin)/n, dz = (b.zMax - b.zMin)/n, dv = dx*dy*dz;
+        let lo = 0, mid = 0, hi = 0;
+        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (let k = 0; k < n; k++) {
+          const x0 = b.xMin+i*dx, y0 = b.yMin+j*dy, z0 = b.zMin+k*dz;
+          if (evaluateCell(x0,x0+dx,y0,y0+dy,z0,z0+dz,'lower')) lo++;
+          if (evaluateCell(x0,x0+dx,y0,y0+dy,z0,z0+dz,'mid')) mid++;
+          if (evaluateCell(x0,x0+dx,y0,y0+dy,z0,z0+dz,'upper')) hi++;
+        }
+        return { n, lo: lo*dv, mid: mid*dv, hi: hi*dv };
+      });
+
+      const allV = [activeModel.refVol, ...res.flatMap(r => [r.lo, r.mid, r.hi])];
+      const vMin = Math.min(...allV) * 0.92, vMax = Math.max(...allV) * 1.05;
+      const padL = 36, padR = 12, padT = 14, padB = 26;
+      const xOf = i => padL + (W - padL - padR) * (i / (Ns.length - 1));
+      const yOf = v => padT + (H - padT - padB) * (1 - (v - vMin) / Math.max(1e-4, vMax - vMin));
+
+      // Exact dashed line
+      ctx.strokeStyle = dark ? '#94a3b8' : '#475569';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(padL, yOf(activeModel.refVol)); ctx.lineTo(W - padR, yOf(activeModel.refVol)); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const plotLine = (key, color) => {
+        ctx.strokeStyle = color; ctx.lineWidth = 2;
+        ctx.beginPath();
+        res.forEach((r, i) => i === 0 ? ctx.moveTo(xOf(i), yOf(r[key])) : ctx.lineTo(xOf(i), yOf(r[key])));
+        ctx.stroke();
+      };
+      plotLine('lo', '#10b981');
+      plotLine('mid', '#3b82f6');
+      plotLine('hi', '#ea580c');
+
+      ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
+      ctx.font = '10px Inter, sans-serif';
+      Ns.forEach((n, i) => ctx.fillText(`N=${n}`, xOf(i) - 10, H - 8));
+      ctx.fillText(activeModel.refVol.toFixed(1), 4, yOf(activeModel.refVol) + 3);
+    }
+
+    // =========================================================================
+    // 8. CYLINDRICAL & SPHERICAL LIGHTWEIGHT dV ELEMENTS
+    // =========================================================================
+    function makeCylWedgeGeo(r0, r1, t0, t1, z0, z1, segs = 12) {
+      const pos = [], idx = [];
+      const addRing = (r, z) => {
+        const start = pos.length / 3;
+        for (let i = 0; i <= segs; i++) {
+          const a = t0 + (t1 - t0) * (i / segs);
+          pos.push(r * Math.cos(a), r * Math.sin(a), z);
+        }
+        return start;
+      };
+      const bi = addRing(r0, z0), bo = addRing(r1, z0), ti = addRing(r0, z1), to = addRing(r1, z1);
+      const quad = (a, b, c, d) => idx.push(a, b, c, a, c, d);
+      for (let i = 0; i < segs; i++) {
+        quad(bi+i, bo+i, bo+i+1, bi+i+1); // bottom
+        quad(ti+i, ti+i+1, to+i+1, to+i); // top
+        quad(bo+i, to+i, to+i+1, bo+i+1); // outer arc
+        quad(bi+i, bi+i+1, ti+i+1, ti+i); // inner arc
+      }
+      quad(bi, ti, to, bo); // side t0
+      quad(bi+segs, bo+segs, to+segs, ti+segs); // side t1
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setIndex(idx); geo.computeVertexNormals(); return geo;
+    }
+
+    function makeSphWedgeGeo(r0, r1, p0, p1, t0, t1, seg = 8) {
+      const pos = [], idx = [];
+      const pt = (r, p, t) => [r*Math.sin(p)*Math.cos(t), r*Math.sin(p)*Math.sin(t), r*Math.cos(p)];
+      const addFace = (fn) => {
+        const s = pos.length / 3;
+        for (let i = 0; i <= seg; i++) for (let j = 0; j <= seg; j++) pos.push(...fn(i/seg, j/seg));
+        const row = seg + 1;
+        for (let i = 0; i < seg; i++) for (let j = 0; j < seg; j++) {
+          const a = s+i*row+j, b = s+(i+1)*row+j, c = s+(i+1)*row+j+1, d = s+i*row+j+1;
+          idx.push(a, b, c, a, c, d);
+        }
+      };
+      addFace((u, v) => pt(r1, p0+(p1-p0)*u, t0+(t1-t0)*v));
+      addFace((u, v) => pt(r0, p0+(p1-p0)*u, t0+(t1-t0)*v));
+      addFace((u, v) => pt(r0+(r1-r0)*u, p0, t0+(t1-t0)*v));
+      addFace((u, v) => pt(r0+(r1-r0)*u, p1, t0+(t1-t0)*v));
+      addFace((u, v) => pt(r0+(r1-r0)*u, p0+(p1-p0)*v, t0));
+      addFace((u, v) => pt(r0+(r1-r0)*u, p0+(p1-p0)*v, t1));
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setIndex(idx); geo.computeVertexNormals(); return geo;
+    }
+
+    function rebuildCylSphElements() {
+      disposeGroup(cylGroup);
+      disposeGroup(sphGroup);
+      const dark = state.theme === 'dark';
+      const bgLbl = dark ? 'rgba(17,24,39,0.88)' : 'rgba(255,255,255,0.88)';
+
+      // CYLINDRICAL
+      if (state.coordMode === 'cylindrical') {
+        // Polar rings grid at z=0
+        const ringMat = new THREE.LineBasicMaterial({ color: dark ? 0x334155 : 0xcbd5e1 });
+        for (let r = 1; r <= 4; r++) {
+          const pts = [];
+          for (let i = 0; i <= 48; i++) { const a = (i/48)*Math.PI*2; pts.push(new THREE.Vector3(r*Math.cos(a), r*Math.sin(a), 0.01)); }
+          cylGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), ringMat));
+        }
+        const t0 = state.ct * Math.PI / 180, dt = state.cdt * Math.PI / 180;
+        const wGeo = makeCylWedgeGeo(state.cr, state.cr + state.cdr, t0, t0 + dt, state.cz, state.cz + state.cdz, 12);
+        cylGroup.add(new THREE.Mesh(wGeo, new THREE.MeshStandardMaterial({ color: state.colors.sweep, transparent: true, opacity: 0.78, side: THREE.DoubleSide })));
+        cylGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(wGeo, 18), new THREE.LineBasicMaterial({ color: dark ? 0xf1f5f9 : 0x0f172a })));
+
+        const sp = makeSprite('r·dθ', state.colors.sweep, bgLbl, 0.36);
+        sp.position.set((state.cr+state.cdr+0.25)*Math.cos(t0+dt/2), (state.cr+state.cdr+0.25)*Math.sin(t0+dt/2), state.cz+state.cdz/2);
+        cylGroup.add(sp);
+
+        if (state.cylCmp) {
+          const bx = new THREE.LineSegments(
+            new THREE.EdgesGeometry(new THREE.BoxGeometry(state.cdr, state.cr * dt, state.cdz)),
+            new THREE.LineBasicMaterial({ color: state.colors.top })
+          );
+          bx.position.set((state.cr+state.cdr/2)*Math.cos(t0+dt/2), (state.cr+state.cdr/2)*Math.sin(t0+dt/2), state.cz+state.cdz/2);
+          bx.rotation.z = t0 + dt/2;
+          cylGroup.add(bx);
+        }
+
+        if (state.cylPart) {
+          const N = state.cylN;
+          const b = activeModel.bounds;
+          const rMax = Math.max(Math.abs(b.xMax), Math.abs(b.yMax));
+          const dr = rMax / N, dth = (Math.PI * 2) / N, dz = (b.zMax - b.zMin) / N;
+          const pMat = new THREE.MeshStandardMaterial({ color: state.colors.solid, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+          for (let ir = 0; ir < N; ir++) for (let it = 0; it < N; it++) for (let iz = 0; iz < N; iz++) {
+            const rm = (ir+0.5)*dr, tm = (it+0.5)*dth, zm = b.zMin + (iz+0.5)*dz;
+            if (activeModel.inside(rm*Math.cos(tm), rm*Math.sin(tm), zm)) {
+              cylGroup.add(new THREE.Mesh(makeCylWedgeGeo(ir*dr, (ir+1)*dr, it*dth, (it+1)*dth, b.zMin+iz*dz, b.zMin+(iz+1)*dz, 3), pMat));
+            }
+          }
+        }
+      }
+
+      // SPHERICAL
+      if (state.coordMode === 'spherical') {
+        const ringMat = new THREE.LineBasicMaterial({ color: dark ? 0x334155 : 0xcbd5e1, transparent: true, opacity: 0.65 });
+        const ptsEq = [];
+        for (let i = 0; i <= 48; i++) { const a = (i/48)*Math.PI*2; ptsEq.push(new THREE.Vector3(3*Math.cos(a), 3*Math.sin(a), 0)); }
+        sphGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ptsEq), ringMat));
+
+        const p0 = state.spp * Math.PI / 180, dp = state.spdp * Math.PI / 180;
+        const t0 = state.spt * Math.PI / 180, dt = state.spdt * Math.PI / 180;
+        const sGeo = makeSphWedgeGeo(state.spr, state.spr + state.spdr, p0, Math.min(Math.PI-0.02, p0+dp), t0, t0+dt, 8);
+        sphGroup.add(new THREE.Mesh(sGeo, new THREE.MeshStandardMaterial({ color: state.colors.sweep, transparent: true, opacity: 0.8, side: THREE.DoubleSide })));
+        sphGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(sGeo, 18), new THREE.LineBasicMaterial({ color: dark ? 0xf1f5f9 : 0x0f172a })));
+
+        const sp = makeSprite('ρ·sinφ·dθ', state.colors.sweep, bgLbl, 0.36);
+        const rm = state.spr + state.spdr + 0.35, pm = p0 + dp/2, tm = t0 + dt/2;
+        sp.position.set(rm*Math.sin(pm)*Math.cos(tm), rm*Math.sin(pm)*Math.sin(tm), rm*Math.cos(pm));
+        sphGroup.add(sp);
+
+        if (state.sphCmp) {
+          const w1 = state.spr * dp, w2 = state.spr * Math.sin(pm) * dt;
+          const bx = new THREE.LineSegments(
+            new THREE.EdgesGeometry(new THREE.BoxGeometry(state.spdr, Math.max(0.05, w2), Math.max(0.05, w1))),
+            new THREE.LineBasicMaterial({ color: state.colors.top })
+          );
+          const rc = state.spr + state.spdr/2;
+          bx.position.set(rc*Math.sin(pm)*Math.cos(tm), rc*Math.sin(pm)*Math.sin(tm), rc*Math.cos(pm));
+          sphGroup.add(bx);
+        }
+
+        if (state.sphPart) {
+          const N = state.sphN, rMax = 3;
+          const dr = rMax/N, dp2 = (Math.PI/2)/N, dt2 = (Math.PI*2)/N;
+          const pMat = new THREE.MeshStandardMaterial({ color: state.colors.solid, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+          for (let ir = 0; ir < N; ir++) for (let ip = 0; ip < N; ip++) for (let it = 0; it < N; it++) {
+            const rm = (ir+0.5)*dr, pm = (ip+0.5)*dp2, tm = (it+0.5)*dt2;
+            if (activeModel.inside(rm*Math.sin(pm)*Math.cos(tm), rm*Math.sin(pm)*Math.sin(tm), rm*Math.cos(pm))) {
+              sphGroup.add(new THREE.Mesh(makeSphWedgeGeo(ir*dr, (ir+1)*dr, ip*dp2, (ip+1)*dp2, it*dt2, (it+1)*dt2, 2), pMat));
+            }
+          }
+        }
+      }
+    }
+
+    function syncVisibility() {
+      gridGroup.visible = state.showGrid;
+      axesGroup.visible = state.showAxes;
+      solidGroup.visible = state.showSolid;
+      projGroup.visible = (state.stage === 3 || state.stage === 4 || state.stage === 5) && state.coordMode === 'cartesian';
+      riemannGroup.visible = state.coordMode === 'cartesian' && (state.showRiemann || state.stage === 6);
+      cylGroup.visible = state.coordMode === 'cylindrical';
+      sphGroup.visible = state.coordMode === 'spherical';
+      solidGroup.traverse(o => {
+        if (o.name === 'wireframe') o.visible = state.showWire;
+        if (o.isMesh) {
+          const baseOp = riemannGroup.visible ? 0.16 : state.opacity;
+          o.material.opacity = o.name === 'surf_bottom' ? baseOp * 0.9 : (o.name === 'surf_wall' ? baseOp * 0.68 : baseOp);
+        }
+      });
+    }
+
+    // =========================================================================
+    // 9. UI SYNC & DYNAMIC 6 STAGES
+    // =========================================================================
+    function updateLegend() {
+      document.getElementById('lg-bot').style.background = state.colors.bottom;
+      document.getElementById('lg-top').style.background = state.colors.top;
+      document.getElementById('lg-proj').style.background = state.colors.proj;
+      document.getElementById('lg-sweep').style.background = state.colors.sweep;
+    }
+
+    function renderColorControls() {
+      const wrap = document.getElementById('color-controls');
+      const items = [
+        ['solid', 'Isi Bangun Ruang'],
+        ['top', 'Permukaan Atas (Atap)'],
+        ['bottom', 'Permukaan Bawah (Alas)'],
+        ['proj', 'Bayangan Proyeksi'],
+        ['sweep', 'Kolom & Partisi Riemann']
+      ];
+      wrap.innerHTML = items.map(([k, lbl]) => `
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <div class="row-between">
+            <span style="font-size:12px;font-weight:600;">${lbl}</span>
+            <input type="color" data-ckey="${k}" value="${state.colors[k]}">
+          </div>
+          <div class="swatch-row">
+            ${COLOR_SWATCHES.map(hex => `<button type="button" class="mini-swatch" data-ckey="${k}" data-hex="${hex}" style="background:${hex};" title="${hex}"></button>`).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      wrap.querySelectorAll('input[type="color"]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          state.colors[inp.dataset.ckey] = inp.value;
+          updateLegend(); rebuildSolidMeshes(); rebuildProjection(); updateRayAndSlice(); rebuildRiemann(); rebuildCylSphElements();
+        });
+      });
+      wrap.querySelectorAll('.mini-swatch').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.ckey, hex = btn.dataset.hex;
+          state.colors[k] = hex;
+          wrap.querySelector(`input[data-ckey="${k}"]`).value = hex;
+          updateLegend(); rebuildSolidMeshes(); rebuildProjection(); updateRayAndSlice(); rebuildRiemann(); rebuildCylSphElements();
+        });
+      });
+    }
+
+    function renderIntegralAndStages() {
+      const meta = ORDER_META[state.order];
+      document.getElementById('order-badge-mini').textContent = meta.label;
+      document.getElementById('header-coord-badge').textContent =
+        state.coordMode === 'cartesian' ? `Kartesius (${meta.label})` :
+        state.coordMode === 'cylindrical' ? 'Tabung (r dr dθ dz)' : 'Bola (ρ²sinφ dρ dφ dθ)';
+
+      const info = activeModel.integrals?.[state.order] || {
+        terms: [['x_min','x_max','y_min','y_max','z_min','z_max', meta.label]],
+        note: 'Pada mode fungsi kustom, proyeksi xz/yz dihitung secara numerik dari grid sampel.'
+      };
+      const disp = document.getElementById('integral-display');
+      disp.innerHTML = `<span style="font-weight:700;margin-right:4px;">V =</span>` + renderIntegralTerms(info.terms, true);
+
+      const oNote = document.getElementById('order-note');
+      if (info.note) { oNote.innerHTML = info.note; oNote.style.display = 'block'; }
+      else oNote.style.display = 'none';
+
+      // Two-way highlight click/hover
+      disp.querySelectorAll('.int-block.interactive').forEach(el => {
+        const hl = () => {
+          disp.querySelectorAll('.int-block').forEach(x => x.classList.remove('hl'));
+          el.classList.add('hl');
+          const key = el.dataset.hl;
+          const noteEl = document.getElementById('integral-hl-note');
+          const map = {
+            outer: `<b>Batas Luar (${meta.outer}):</b> Pita irisan penampang bergerak sepanjang sumbu <b>${meta.outer}</b>.`,
+            mid: `<b>Batas Tengah (${meta.mid}):</b> Bergerak melintasi bayangan proyeksi pada bidang <b>${meta.proj}</b>.`,
+            inner: `<b>Batas Dalam (${meta.inner}):</b> Kolom penusuk masuk dari permukaan bawah ke atas sepanjang sumbu <b>${meta.inner}</b>.`,
+            integrand: `<b>Integran 1:</b> Menjumlahkan elemen volume sangat kecil dV untuk menghasilkan volume total bangun ruang.`
+          };
+          noteEl.innerHTML = map[key] || '';
+        };
+        el.addEventListener('mouseenter', hl);
+        el.addEventListener('click', hl);
+      });
+
+      document.getElementById('volume-ref-val').innerHTML = activeModel.exactLabel;
+      document.getElementById('cyl-formula-card').innerHTML = activeModel.cylFormula || '—';
+      document.getElementById('cyl-note').textContent = activeModel.cylNote || '';
+      document.getElementById('sph-formula-card').innerHTML = activeModel.sphFormula || '—';
+      document.getElementById('sph-note').textContent = activeModel.sphNote || '';
+
+      // Stepper
+      const titles = ['Pengenalan', 'Bangun 3D', 'Proyeksi', 'Batas', 'Integral', 'Kesimpulan'];
+      const pills = document.getElementById('stepper-pills');
+      pills.innerHTML = titles.map((t, i) => `<button class="step-pill ${state.stage===i+1?'active':''}" data-st="${i+1}">${i+1}</button>`).join('');
+      pills.querySelectorAll('.step-pill').forEach(b => b.addEventListener('click', () => setStage(parseInt(b.dataset.st, 10))));
+
+      document.getElementById('stage-counter-lbl').textContent = `${state.stage} / 6`;
+      document.getElementById('pill-stage-title').textContent = `Tahap ${state.stage}/6 • ${titles[state.stage-1]}`;
+      document.getElementById('pill-solid-name').textContent = activeModel.name;
+      document.getElementById('btn-stage-prev').disabled = state.stage === 1;
+      document.getElementById('btn-stage-next').disabled = state.stage === 6;
+
+      const stageTexts = [
+        `<b>${activeModel.name}</b><br>Persamaan daerah: <span class="math-font" style="font-weight:700;">${activeModel.eqText}</span>.<br>Volume referensi: <b class="math-font">${activeModel.exactLabel}</b>.`,
+        `Bangun ruang 3D dibentuk dari <b style="color:${state.colors.bottom}">permukaan bawah (alas)</b>, <b style="color:${state.colors.top}">permukaan atas (atap)</b>, dan dinding pembatas transparan. Putar kanvas untuk mengamati bentuknya dari berbagai sudut.`,
+        `Kamera mengarah lurus ke bidang proyeksi <b class="math-font">${meta.proj}</b>. Bayangan berwarna <b style="color:${state.colors.proj}">proyeksi</b> menunjukkan domain 2D untuk dua integral terluar.`,
+        `Kolom penusuk menembus bangun sepanjang sumbu terdalam <b>${meta.inner}</b>, sementara pita irisan menyapu sumbu terluar <b>${meta.outer}</b>. Gunakan tab <b>Urutan &amp; Kolom</b> untuk menggeser atau memutar animasi sweep.`,
+        `Seluruh batas digabung ke dalam notasi integral lipat tiga dengan integran <b>1</b> untuk menghitung volume. Sorot simbol integral di bawah untuk menyorot pasangannya.`,
+        `Kesimpulan visual: Integral lipat tiga adalah limit penjumlahan elemen volume kecil (<b>ΔV</b>). Gunakan tab <b>Partisi &amp; Koordinat</b> untuk menaikkan partisi hingga <b>N = 50</b> atau membandingkan koordinat Tabung/Bola.`
+      ];
+      document.getElementById('stage-detail').innerHTML = stageTexts[state.stage - 1];
+    }
+
+    function setStage(st) {
+      state.stage = st;
+      if (st === 3) fitCamera(ORDER_META[state.order].proj);
+      else if (st === 1 || st === 2) fitCamera('persp');
+      renderIntegralAndStages();
+      rebuildProjection();
+      updateRayAndSlice();
+      rebuildRiemann();
+      syncVisibility();
+    }
+
+    function loadPreset(key) {
+      state.preset = key;
+      document.getElementById('custom-panel').style.display = key === 'custom' ? 'flex' : 'none';
+      if (key === 'custom') return;
+      activeModel = PRESETS[key];
+      rebuildAll();
+      fitCamera('persp');
+    }
+
+    function applyCustom() {
+      const errEl = document.getElementById('custom-err');
+      errEl.style.display = 'none';
+      try {
+        const xminFn = compileSafeExpr(document.getElementById('c-xmin').value);
+        const xmaxFn = compileSafeExpr(document.getElementById('c-xmax').value);
+        const yMinFn = compileSafeExpr(document.getElementById('c-ymin').value);
+        const yMaxFn = compileSafeExpr(document.getElementById('c-ymax').value);
+        const zMinFn = compileSafeExpr(document.getElementById('c-zmin').value);
+        const zMaxFn = compileSafeExpr(document.getElementById('c-zmax').value);
+        const xMin = xminFn(), xMax = xmaxFn();
+        if (!Number.isFinite(xMin) || !Number.isFinite(xMax) || xMax <= xMin) {
+          throw new Error('Batas x_max harus lebih besar dari x_min.');
+        }
+        let yMin = Infinity, yMax = -Infinity, zMin = Infinity, zMax = -Infinity, vol = 0;
+        const n = 48, dx = (xMax - xMin) / n;
+        for (let i = 0; i < n; i++) {
+          const x = xMin + (i + 0.5) * dx;
+          const y0 = yMinFn(x), y1 = yMaxFn(x);
+          if (!Number.isFinite(y0) || !Number.isFinite(y1) || y1 <= y0) continue;
+          yMin = Math.min(yMin, y0); yMax = Math.max(yMax, y1);
+          const dy = (y1 - y0) / n;
+          for (let j = 0; j < n; j++) {
+            const y = y0 + (j + 0.5) * dy;
+            const z0 = zMinFn(x, y), z1 = zMaxFn(x, y);
+            if (!Number.isFinite(z0) || !Number.isFinite(z1)) continue;
+            zMin = Math.min(zMin, z0, z1); zMax = Math.max(zMax, z0, z1);
+            if (z1 > z0) vol += (z1 - z0) * dx * dy;
+          }
+        }
+        if (vol <= 1e-6) throw new Error('Daerah kosong: pastikan z_max > z_min dan y_max > y_min.');
+        activeModel = {
+          name: 'Bangun Ruang Kustom',
+          eqText: `${document.getElementById('c-zmin').value} ≤ z ≤ ${document.getElementById('c-zmax').value}`,
+          refVol: vol, exactVol: vol,
+          exactLabel: `Ref. Numerik ≈ ${vol.toFixed(4)}`,
+          bounds: { xMin, xMax, yMin, yMax, zMin, zMax },
+          yMinFn, yMaxFn, zMinFn, zMaxFn,
+          inside: (x, y, z) => {
+            if (x < xMin || x > xMax) return false;
+            const y0 = yMinFn(x), y1 = yMaxFn(x);
+            if (y < y0 || y > y1) return false;
+            const z0 = zMinFn(x, y), z1 = zMaxFn(x, y);
+            return z >= z0 && z <= z1;
+          },
+          zRange: (x, y) => {
+            if (x < xMin || x > xMax) return [];
+            const y0 = yMinFn(x), y1 = yMaxFn(x);
+            if (y < y0 || y > y1) return [];
+            const z0 = zMinFn(x, y), z1 = zMaxFn(x, y);
+            return z1 >= z0 ? [[z0, z1]] : [];
+          },
+          yRange: () => [], xRange: () => [],
+          cylFormula: 'Gunakan preset untuk rumus Tabung otomatis.', cylNote: 'Mode kustom berfokus pada Kartesius.',
+          sphFormula: 'Gunakan preset untuk rumus Bola otomatis.', sphNote: 'Mode kustom berfokus pada Kartesius.'
+        };
+        rebuildAll(); fitCamera('persp');
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.style.display = 'block';
+      }
+    }
+
+    function rebuildAll() {
+      if (!activeModel) return;
+      activeModel.refVol = activeModel.exactVol ?? activeModel.refVol;
+      rebuildAxesAndGrid();
+      rebuildSolidMeshes();
+      rebuildProjection();
+      updateRayAndSlice();
+      rebuildRiemann();
+      rebuildCylSphElements();
+      renderIntegralAndStages();
+      syncVisibility();
+      if (document.getElementById('acc-conv').open) drawConvergenceChart();
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (camTargetPos && camTargetLook) {
+        camera.position.lerp(camTargetPos, 0.085);
+        controls.target.lerp(camTargetLook, 0.085);
+        if (camera.position.distanceTo(camTargetPos) < 0.04) { camTargetPos = null; camTargetLook = null; }
+      }
+      if (state.autoRotate) {
+        const ang = 0.007;
+        const dx = camera.position.x - controls.target.x;
+        const dy = camera.position.y - controls.target.y;
+        camera.position.x = controls.target.x + dx * Math.cos(ang) - dy * Math.sin(ang);
+        camera.position.y = controls.target.y + dx * Math.sin(ang) + dy * Math.cos(ang);
+      }
+      if (state.sweepPlaying) {
+        state.outerPct += 0.45 * state.sweepDir;
+        if (state.outerPct >= 100) state.sweepDir = -1;
+        if (state.outerPct <= 0) state.sweepDir = 1;
+        document.getElementById('sl-outer').value = state.outerPct;
+        updateRayAndSlice();
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 10. EVENT BINDINGS
+    // =========================================================================
+    function bindEvents() {
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById(btn.dataset.tab).classList.add('active');
+        });
+      });
+
+      // Theme toggle
+      const setTheme = t => {
+        state.theme = t;
+        document.documentElement.setAttribute('data-theme', t);
+        document.getElementById('btn-theme').textContent = t === 'dark' ? '☀' : '🌙';
+        document.querySelectorAll('.theme-btn').forEach(b => b.classList.toggle('active', b.dataset.theme === t));
+        applyThemeToScene();
+        if (document.getElementById('acc-conv').open) drawConvergenceChart();
+      };
+      document.getElementById('btn-theme').addEventListener('click', () => setTheme(state.theme === 'dark' ? 'light' : 'dark'));
+      document.querySelectorAll('.theme-btn').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.theme)));
+
+      // Panel collapse / bottom sheet handle
+      const panel = document.getElementById('side-panel');
+      const togglePanel = () => panel.classList.toggle('collapsed');
+      document.getElementById('btn-toggle-panel').addEventListener('click', togglePanel);
+      document.getElementById('sheet-handle').addEventListener('click', togglePanel);
+      if (window.innerWidth < 960) panel.classList.add('collapsed');
+
+      document.getElementById('btn-reset-cam').addEventListener('click', () => fitCamera('persp'));
+      document.getElementById('solid-select').addEventListener('change', e => loadPreset(e.target.value));
+      document.getElementById('btn-apply-custom').addEventListener('click', applyCustom);
+
+      // Custom templates
+      const TPLS = {
+        saddle: { xmin:'-2', xmax:'2', ymin:'-2', ymax:'2', zmin:'0', zmax:'4 + 0.3*(x^2 - y^2)' },
+        wave: { xmin:'-2', xmax:'2', ymin:'-2', ymax:'2', zmin:'0', zmax:'2.5 + sin(x)*cos(y)' },
+        prism: { xmin:'0', xmax:'3', ymin:'0', ymax:'3 - x', zmin:'0', zmax:'3' }
+      };
+      document.querySelectorAll('[data-tpl]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const t = TPLS[btn.dataset.tpl];
+          Object.entries(t).forEach(([k, v]) => document.getElementById('c-' + k).value = v);
+          applyCustom();
+        });
+      });
+
+      // Stage prev/next
+      document.getElementById('btn-stage-prev').addEventListener('click', () => { if (state.stage > 1) setStage(state.stage - 1); });
+      document.getElementById('btn-stage-next').addEventListener('click', () => { if (state.stage < 6) setStage(state.stage + 1); });
+
+      // 6 Integration orders
+      document.querySelectorAll('.order-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.order = btn.dataset.order;
+          document.querySelectorAll('.order-btn').forEach(b => b.classList.toggle('active', b === btn));
+          renderIntegralAndStages(); rebuildProjection(); updateRayAndSlice();
+        });
+      });
+
+      // Ray & slice
+      document.getElementById('chk-ray').addEventListener('change', e => { state.showRay = e.target.checked; updateRayAndSlice(); });
+      document.getElementById('chk-slice-plane').addEventListener('change', e => { state.showSlicePlane = e.target.checked; updateRayAndSlice(); });
+      document.getElementById('sl-outer').addEventListener('input', e => { state.outerPct = Number(e.target.value); updateRayAndSlice(); });
+      document.getElementById('sl-mid').addEventListener('input', e => { state.midPct = Number(e.target.value); updateRayAndSlice(); });
+      document.getElementById('btn-sweep-play').addEventListener('click', e => {
+        state.sweepPlaying = !state.sweepPlaying;
+        if (state.sweepPlaying) { state.showRay = true; document.getElementById('chk-ray').checked = true; }
+        e.target.textContent = state.sweepPlaying ? '⏸ Jeda Animasi Sweep' : '▶ Putar Animasi Sweep';
+      });
+      document.getElementById('btn-cam-proj').addEventListener('click', () => fitCamera(ORDER_META[state.order].proj));
+
+      // Coordinate system toggle
+      document.querySelectorAll('[data-coord]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.coordMode = btn.dataset.coord;
+          document.querySelectorAll('[data-coord]').forEach(b => b.classList.toggle('active', b === btn));
+          document.getElementById('coord-cartesian-box').style.display = state.coordMode === 'cartesian' ? 'flex' : 'none';
+          document.getElementById('coord-cylindrical-box').style.display = state.coordMode === 'cylindrical' ? 'flex' : 'none';
+          document.getElementById('coord-spherical-box').style.display = state.coordMode === 'spherical' ? 'flex' : 'none';
+          renderIntegralAndStages(); rebuildRiemann(); rebuildCylSphElements(); syncVisibility();
+        });
+      });
+
+      // Riemann controls
+      document.getElementById('chk-riemann').addEventListener('change', e => { state.showRiemann = e.target.checked; rebuildRiemann(); syncVisibility(); });
+      const setRN = n => {
+        state.riemannN = n;
+        document.getElementById('sl-riemann-n').value = n;
+        document.getElementById('riemann-n-badge').textContent = `N = ${n}`;
+        document.getElementById('lbl-rn-cells').textContent = `${(n**3).toLocaleString('id-ID')} sel`;
+        rebuildRiemann();
+      };
+      document.getElementById('sl-riemann-n').addEventListener('input', e => setRN(parseInt(e.target.value, 10)));
+      document.querySelectorAll('.r-preset').forEach(b => b.addEventListener('click', () => setRN(parseInt(b.dataset.n, 10))));
+      document.querySelectorAll('.sample-btn').forEach(b => b.addEventListener('click', () => {
+        state.riemannSample = b.dataset.sample;
+        document.querySelectorAll('.sample-btn').forEach(x => x.classList.toggle('active', x === b));
+        rebuildRiemann();
+      }));
+      document.querySelectorAll('.rmode-btn').forEach(b => b.addEventListener('click', () => {
+        state.riemannMode = b.dataset.rmode;
+        document.querySelectorAll('.rmode-btn').forEach(x => x.classList.toggle('active', x === b));
+        document.getElementById('cutaway-controls').style.display = state.riemannMode === 'cutaway' ? 'flex' : 'none';
+        rebuildRiemann();
+      }));
+      document.querySelectorAll('.caxis-btn').forEach(b => b.addEventListener('click', () => {
+        state.cutAxis = b.dataset.caxis;
+        document.querySelectorAll('.caxis-btn').forEach(x => x.classList.toggle('active', x === b));
+        rebuildRiemann();
+      }));
+      document.getElementById('sl-cut-pos').addEventListener('input', e => {
+        state.cutPct = Number(e.target.value);
+        document.getElementById('lbl-cut-pos').textContent = `${state.cutPct}%`;
+        rebuildRiemann();
+      });
+      document.getElementById('acc-conv').addEventListener('toggle', e => { if (e.target.open) drawConvergenceChart(); });
+
+      // Cylindrical sliders
+      const bindCyl = (id, key, lbl, fmt) => {
+        document.getElementById(id).addEventListener('input', e => {
+          state[key] = Number(e.target.value);
+          document.getElementById(lbl).textContent = fmt(state[key]);
+          rebuildCylSphElements();
+        });
+      };
+      bindCyl('sl-cr','cr','lbl-cr', v => v.toFixed(1));
+      bindCyl('sl-ct','ct','lbl-ct', v => `${v}°`);
+      bindCyl('sl-cz','cz','lbl-cz', v => v.toFixed(1));
+      bindCyl('sl-cdr','cdr','lbl-cdr', v => v.toFixed(1));
+      bindCyl('sl-cdt','cdt','lbl-cdt', v => `${v}°`);
+      bindCyl('sl-cdz','cdz','lbl-cdz', v => v.toFixed(1));
+      document.getElementById('chk-cyl-cmp').addEventListener('change', e => { state.cylCmp = e.target.checked; rebuildCylSphElements(); });
+      document.getElementById('chk-cyl-part').addEventListener('change', e => {
+        state.cylPart = e.target.checked;
+        document.getElementById('cyl-part-slider-wrap').style.display = state.cylPart ? 'block' : 'none';
+        rebuildCylSphElements();
+      });
+      document.getElementById('sl-cyl-n').addEventListener('input', e => {
+        state.cylN = parseInt(e.target.value, 10);
+        document.getElementById('lbl-cyl-n').textContent = state.cylN;
+        rebuildCylSphElements();
+      });
+
+      // Spherical sliders
+      const bindSph = (id, key, lbl, fmt) => {
+        document.getElementById(id).addEventListener('input', e => {
+          state[key] = Number(e.target.value);
+          document.getElementById(lbl).textContent = fmt(state[key]);
+          rebuildCylSphElements();
+        });
+      };
+      bindSph('sl-sp-r','spr','lbl-sp-r', v => v.toFixed(1));
+      bindSph('sl-sp-p','spp','lbl-sp-p', v => `${v}°`);
+      bindSph('sl-sp-t','spt','lbl-sp-t', v => `${v}°`);
+      bindSph('sl-sp-dr','spdr','lbl-sp-dr', v => v.toFixed(1));
+      bindSph('sl-sp-dp','spdp','lbl-sp-dp', v => `${v}°`);
+      bindSph('sl-sp-dt','spdt','lbl-sp-dt', v => `${v}°`);
+      document.getElementById('chk-sph-cmp').addEventListener('change', e => { state.sphCmp = e.target.checked; rebuildCylSphElements(); });
+      document.getElementById('chk-sph-part').addEventListener('change', e => {
+        state.sphPart = e.target.checked;
+        document.getElementById('sph-part-slider-wrap').style.display = state.sphPart ? 'block' : 'none';
+        rebuildCylSphElements();
+      });
+      document.getElementById('sl-sph-n').addEventListener('input', e => {
+        state.sphN = parseInt(e.target.value, 10);
+        document.getElementById('lbl-sph-n').textContent = state.sphN;
+        rebuildCylSphElements();
+      });
+
+      // Display toggles
+      document.getElementById('btn-reset-colors').addEventListener('click', () => {
+        state.colors = { ...DEFAULT_COLORS };
+        renderColorControls(); updateLegend(); rebuildAll();
+      });
+      document.getElementById('sl-opacity').addEventListener('input', e => {
+        state.opacity = Number(e.target.value);
+        document.getElementById('lbl-opacity').textContent = `${Math.round(state.opacity * 100)}%`;
+        syncVisibility();
+      });
+      document.getElementById('chk-grid').addEventListener('change', e => { state.showGrid = e.target.checked; syncVisibility(); });
+      document.getElementById('chk-axes').addEventListener('change', e => { state.showAxes = e.target.checked; syncVisibility(); });
+      document.getElementById('chk-proj-lines').addEventListener('change', e => { state.showProjLines = e.target.checked; updateRayAndSlice(); });
+      document.getElementById('chk-solid').addEventListener('change', e => { state.showSolid = e.target.checked; syncVisibility(); });
+      document.getElementById('chk-wire').addEventListener('change', e => { state.showWire = e.target.checked; syncVisibility(); });
+      document.getElementById('chk-autorotate').addEventListener('change', e => { state.autoRotate = e.target.checked; });
+    }
+
+    // BOOT
+    initThree();
+    renderColorControls();
+    updateLegend();
+    bindEvents();
+    loadPreset('tetrahedron');
+  </script>
+</body>
+</html>
